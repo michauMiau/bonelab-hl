@@ -109,3 +109,35 @@ c1a0 has 15 `trigger_*` entities; the three without a `model` key
 not as the brush hull, and the firing test is the player's head position rather
 than a real collider overlap. Both are good enough to drive the I/O graph; they
 are not a physics-accurate trigger.
+
+## Phase 4b - the GoldSrc I/O graph, parser
+
+**Built.** `mod/Bsp/IoGraph.cs` reads `targetname` into a name index, collects
+each entity's `target` plus its `target1..N` keys (a `multi_manager` fires a
+list of names), and builds edges plus a dangling list. `EntityPlacer` logs the
+summary and the edges whose source is a `func_*`, `trigger_*` or `multi_*`.
+
+**Verified on c1a0.bsp:**
+
+```
+io graph: 123 named, 57 edges, 3 dangling
+  dangling target: pond1
+  dangling target: entry_light
+  func_button[] -> buzzerlightsonmm
+  func_button[] -> introroomgizmomm
+  func_button[] -> office1mm
+  trigger_relay[officerelay] -> office1
+  trigger_auto[] -> argument_mm
+```
+
+`pond1` and `entry_light` are genuinely absent from c1a0, so the dangling check
+is not a parser artefact. The edges are the real ones: a button fires a
+multi_manager, a relay fires a door, `trigger_auto` fires a manager.
+
+**Bug found by the numbers.** The first pass counted 180 edges because
+`targetname` also starts with `target` and was taken as a target, giving every
+named entity a self edge. Excluding it drops the count to the real 57.
+
+**Not done.** Nothing fires yet: the graph is read and logged, but there is no
+dispatcher turning an edge into behaviour (a door opening on a button press).
+That is the remaining work.

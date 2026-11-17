@@ -22,6 +22,7 @@ public static class EntityPlacer
 
         PlacePlayerStart(bsp, log);
         ReadChangelevel(bsp, log);
+        LogGraph(bsp, log);
     }
 
     static void PlacePlayerStart(BspFile bsp, System.Action<string> log)
@@ -72,6 +73,26 @@ public static class EntityPlacer
             log($"trigger_changelevel map={map} target={target}");
             if (map.Length > 0)
                 ChangelevelMap = map;
+        }
+    }
+
+    static void LogGraph(BspFile bsp, System.Action<string> log)
+    {
+        var g = Bsp.IoGraphBuilder.Build(bsp);
+        log(g.Report());
+        foreach (var name in g.Dangling)
+            log("  dangling target: " + name);
+        var shown = 0;
+        foreach (var (from, to) in g.Edges)
+        {
+            if (from.Classname.StartsWith("func_", System.StringComparison.Ordinal)
+                || from.Classname.StartsWith("trigger_", System.StringComparison.Ordinal)
+                || from.Classname.StartsWith("multi_", System.StringComparison.Ordinal))
+            {
+                log($"  {from.Classname}[{from.TargetName}] -> {to}");
+                if (++shown >= 25)
+                    break;
+            }
         }
     }
 }
