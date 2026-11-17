@@ -75,3 +75,37 @@ the `scripted_*`/`monster_*` entities is not implemented: it needs the GoldSrc
 I/O graph (`target`/`targetname`), which has no BONELAB equivalent. That is the
 next phase. `func_ladder` does not appear in c1a0, so the ladder path is
 untested.
+
+## Phase 4a - trigger volumes
+
+**Why not a MonoBehaviour.** The first attempt added a managed `TriggerVolume`
+MonoBehaviour with `OnTriggerEnter`. Il2CppInterop refuses: adding a managed
+component to an il2cpp GameObject throws
+`TypeInitializationException` in `MethodInfoStoreGeneric_AddComponent`. So the
+volumes are plain C# objects and the entry mod polls them.
+
+**Built.** `TriggerVolume` holds classname, `target`, `landmark`, `map` and the
+world `Bounds` of the entity's BSP model. `TriggerBuilder.Build` walks the
+`trigger_*` entities, resolves `model=*N` against the model lump, builds that
+model's mesh and takes its bounds. `Entry.OnUpdate` tests the player head
+position against each unfired volume and fires it; `trigger_changelevel` loads
+`UserData/HL1MapLoader/maps/<map>.bsp`.
+
+**Verified on c1a0.bsp:** 12 volumes, with the bounds in metres:
+
+```
+trigger_once         model=*4  bounds=(0.41, 1.63, 2.74)
+trigger_once         model=*21 bounds=(1.22, 4.98, 5.08)
+trigger_multiple     model=*22 bounds=(1.02, 4.01, 3.25)
+trigger_changelevel  model=*12 bounds=(0.30, 0.05, 0.61)
+trigger_changelevel  model=*29 bounds=(0.25, 6.35, 5.59)
+trigger volumes: 12
+```
+
+c1a0 has 15 `trigger_*` entities; the three without a `model` key
+(`trigger_auto`, `trigger_relay`) are logic-only and are correctly skipped.
+
+**Approximation, stated.** The volumes are tested as their axis-aligned bounds,
+not as the brush hull, and the firing test is the player's head position rather
+than a real collider overlap. Both are good enough to drive the I/O graph; they
+are not a physics-accurate trigger.

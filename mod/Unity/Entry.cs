@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.IO;
+using BoneLib;
 using HL1MapLoader.Bsp;
 using HL1MapLoader.Unity;
-using BoneLib;
 using MelonLoader;
 using UnityEngine;
 
@@ -16,6 +16,8 @@ public class Entry : MelonMod
     GameObject _map;
     BspFile _bsp;
     bool _placed;
+    string _mapDir;
+    List<TriggerVolume> _triggers = new();
 
     public override void OnInitializeMelon()
     {
@@ -26,10 +28,10 @@ public class Entry : MelonMod
     {
         if (_map != null)
             return;
-        var dir = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader", "maps");
-        if (!Directory.Exists(dir))
+        _mapDir = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader", "maps");
+        if (!Directory.Exists(_mapDir))
             return;
-        var bsp = Directory.GetFiles(dir, "*.bsp").OrderBy(x => x).FirstOrDefault();
+        var bsp = Directory.GetFiles(_mapDir, "*.bsp").OrderBy(x => x).FirstOrDefault();
         if (bsp is null)
             return;
         try
@@ -42,8 +44,63 @@ public class Entry : MelonMod
         }
     }
 
+    public override void OnLateUpdate()
+    {
+        if (_map is null || _placed || _bsp is null)
+            return;
+        _placed = true;
+        EntityPlacer.Apply(_bsp, LoggerInstance.Msg);
+        _triggers = TriggerBuilder.Build(_bsp, LoggerInstance.Msg);
+    }
+
+    public override void OnUpdate()
+    {
+        if (_triggers.Count == 0)
+            return;
+        var head = Player.Head;
+        if (head is null)
+            return;
+        var p = head.position;
+        foreach (var t in _triggers)
+        {
+            if (t.Fired || !t.Bounds.Contains(p))
+                continue;
+            t.Fired = true;
+            LoggerInstance.Msg($"trigger {t.Classname} fired, target={t.Target}, map={t.Map}");
+            if (t.Classname == "trigger_changelevel" && t.Map.Length > 0)
+                LoadNamedMap(t.Map);
+        }
+    }
+
+    void LoadNamedMap(string name)
+    {
+        var path = Path.Combine(_mapDir, name + ".bsp");
+        if (!File.Exists(path))
+        {
+            LoggerInstance.Warning("changelevel target " + name + " is not in " + _mapDir);
+            return;
+        }
+        LoggerInstance.Msg("changelevel -> " + path);
+        try
+        {
+            LoadMap(path);
+        }
+        catch (System.Exception e)
+        {
+            LoggerInstance.Error("changelevel failed: " + e);
+        }
+    }
+
     void LoadMap(string path)
     {
+        if (_map is not null)
+        {
+            UnityEngine.Object.Destroy(_map);
+            _map = null;
+        }
+        _placed = false;
+        _triggers.Clear();
+
         var sw = Stopwatch.StartNew();
         LoggerInstance.Msg("loading HL1 map " + path);
         var bsp = BspFile.Load(path);
@@ -59,25 +116,15 @@ public class Entry : MelonMod
         var first = true;
         for (var i = 0; i < _map.transform.childCount; i++)
         {
-            var t = _map.transform.GetChild(i);
-            var mf = t.GetComponent<MeshFilter>();
+            var mf = _map.transform.GetChild(i).GetComponent<MeshFilter>();
             if (mf?.sharedMesh is null) continue;
             tris += mf.sharedMesh.triangles.Length / 3;
             verts += mf.sharedMesh.vertexCount;
-            var b = mf.sharedMesh.bounds;
-            if (first) { bounds = b; first = false; }
-            else { bounds.Encapsulate(b); }
+            if (first) { bounds = mf.sharedMesh.bounds; first = false; }
+            else { bounds.Encapsulate(mf.sharedMesh.bounds); }
         }
         LoggerInstance.Msg(
             $"loaded {bsp.Faces.Count} faces, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
             $"{atlas.Pages.Count} atlas pages, {atlas.PixelCount} px, bounds {bounds.size}, {sw.ElapsedMilliseconds} ms");
-    }
-
-    public override void OnLateUpdate()
-    {
-        if (_map is null || _placed || _bsp is null)
-            return;
-        _placed = true;
-        EntityPlacer.Apply(_bsp, LoggerInstance.Msg);
     }
 }

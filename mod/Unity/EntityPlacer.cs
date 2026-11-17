@@ -75,3 +75,61 @@ public static class EntityPlacer
         }
     }
 }
+
+public static class TriggerBuilder
+{
+    public static List<TriggerVolume> Build(BspFile bsp, System.Action<string> log)
+    {
+        var list = new List<TriggerVolume>();
+        foreach (var e in bsp.Entities)
+        {
+            var cn = e.Keys.TryGetValue("classname", out var c) ? c : "";
+            if (!cn.StartsWith("trigger_", System.StringComparison.Ordinal))
+                continue;
+            if (!e.Keys.TryGetValue("model", out var mv) || mv.Length < 2 || mv[0] != '*')
+                continue;
+            if (!int.TryParse(mv.Substring(1), out var model) || model < 0 || model >= bsp.Models.Count)
+                continue;
+
+            var mesh = BuildModelMesh(bsp, model);
+            if (mesh is null)
+                continue;
+            var vol = new TriggerVolume
+            {
+                Classname = cn,
+                Target = e.Keys.TryGetValue("target", out var t) ? t : "",
+                Landmark = e.Keys.TryGetValue("landmark", out var l) ? l : "",
+                Map = e.Keys.TryGetValue("map", out var m) ? m : "",
+                Bounds = mesh.bounds,
+            };
+            list.Add(vol);
+            log($"  {cn} model={mv} bounds={vol.Bounds.size}");
+        }
+        log("trigger volumes: " + list.Count);
+        return list;
+    }
+
+    static Mesh BuildModelMesh(BspFile bsp, int modelIndex)
+    {
+        var meshes = Bsp.MeshBuilder.BuildModel(bsp, modelIndex);
+        var verts = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector3>();
+        var tris = new Il2CppSystem.Collections.Generic.List<int>();
+        foreach (var m in meshes)
+        {
+            if (m.Positions.Length < 3) continue;
+            var b = verts.Count;
+            for (var i = 0; i < m.Positions.Length; i++)
+                verts.Add(MapBuilder.ToUnityPoint(m.Positions[i]));
+            for (var i = 1; i + 1 < m.Positions.Length; i++)
+            {
+                tris.Add(b); tris.Add(b + i); tris.Add(b + i + 1);
+            }
+        }
+        if (tris.Count == 0) return null;
+        var mesh = new Mesh { name = "HL1TriggerModel" + modelIndex };
+        mesh.SetVertices(verts);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+}
