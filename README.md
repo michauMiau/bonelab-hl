@@ -46,7 +46,8 @@ python3 tools/engine_extents.py data/c1a0.bsp   # independent extents formula
 
 ## Status
 
-Verified against a real Valve BSP v30: 3,695 faces, lightmap blocks byte-exact,
-every face resolves a texture, lightmap UVs normalised. See `docs/LIGHTING.md`
-for what is measured and what is still unproven. `data/` is gitignored; the
-test map is fetched by `tools/fetch_test_data.sh`.
+Local only for now: no git remote, the mod is developed locally too. Verified
+against a real Valve BSP v30: 3,695 faces, lightmap blocks byte-exact, every face
+resolves a texture, lightmap UVs normalised. See `docs/LIGHTING.md` for what is
+measured and what is still unproven. `data/` is gitignored; the test map is
+fetched by `tools/fetch_test_data.sh`.
