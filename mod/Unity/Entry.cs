@@ -140,9 +140,21 @@ public class Entry : MelonMod
     static string Combine(string a, string b)
     {
         foreach (var cand in Candidates(a))
-            if (Directory.Exists(Path.Combine(cand, b)))
-                return Path.Combine(cand, b);
+        {
+            var direct = Path.Combine(cand, b);
+            if (Directory.Exists(direct))
+                return direct;
+            if (LooksLikeValve(cand))
+                return cand;
+        }
         return Path.Combine(a, b);
+    }
+
+    static bool LooksLikeValve(string dir)
+    {
+        if (!Directory.Exists(dir))
+            return false;
+        return Directory.Exists(Path.Combine(dir, "maps")) || Directory.GetFiles(dir, "*.wad").Length > 0;
     }
 
     static IEnumerable<string> Candidates(string path)
