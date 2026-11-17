@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 out/
 test.wad
+mod/bin/
+mod/obj/
