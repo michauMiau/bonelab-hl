@@ -145,6 +145,25 @@ public class Entry : MelonMod
             yield return "Z:\\" + path.Substring(1).Replace('/', '\\');
     }
 
+    void HideHub()
+    {
+        if (!_config.HideHub)
+            return;
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        var hidden = 0;
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            if (root == _map)
+                continue;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = false;
+                hidden++;
+            }
+        }
+        LoggerInstance.Msg($"hide_hub: {hidden} renderers disabled in {scene.name}");
+    }
+
     void LoadWads()
     {
         var merged = new Dictionary<string, HL1MapLoader.Bsp.Miptex>(StringComparer.OrdinalIgnoreCase);
@@ -251,6 +270,10 @@ public class Entry : MelonMod
         }
         LoggerInstance.Msg("mesh stats: " + Bsp.MeshBuilder.Stats());
         LoggerInstance.Msg($"bake: {Unity.BakedAtlasBuilder.UnresolvedTexture} faces had no texture");
+        LoggerInstance.Msg(
+            $"scale {_config.Scale:0.0000} m/unit, HL1 player 72 units = {72 * _config.Scale:0.00} m, " +
+            $"map bounds {bounds.size}");
+        HideHub();
         LoggerInstance.Msg(
             $"loaded {bsp.Faces.Count} faces, {statics.Count} static + {meshes.Count - statics.Count} moving, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
             $"{atlas.Pages.Count} atlas pages, {atlas.PixelCount} px, bounds {bounds.size}, {sw.ElapsedMilliseconds} ms");
