@@ -31,6 +31,11 @@ public sealed class IoGraph
 
 public static class IoGraphBuilder
 {
+    static readonly HashSet<string> MetaKeys = new()
+    {
+        "classname", "targetname", "target", "origin", "angles", "model", "spawnflags",
+    };
+
     public static IoGraph Build(BspFile bsp)
     {
         var g = new IoGraph();
@@ -50,12 +55,25 @@ public static class IoGraphBuilder
                 node.Target = t;
                 node.Targets.Add(t);
             }
-            foreach (var (k, v) in e.Keys)
+            if (cn == "multi_manager")
             {
-                if (k.StartsWith("target", StringComparison.Ordinal) && k.Length > 6 && k != "targetname" && v.Length > 0)
+                foreach (var (k, v) in e.Keys)
                 {
-                    node.Targets.Add(v);
+                    if (MetaKeys.Contains(k) || v.Length == 0)
+                        continue;
+                    node.Targets.Add(k);
                     node.Keys.Add(k);
+                }
+            }
+            else
+            {
+                foreach (var (k, v) in e.Keys)
+                {
+                    if (k.StartsWith("target", StringComparison.Ordinal) && k.Length > 6 && k != "targetname" && v.Length > 0)
+                    {
+                        node.Targets.Add(v);
+                        node.Keys.Add(k);
+                    }
                 }
             }
             g.Nodes.Add(node);

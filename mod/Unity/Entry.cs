@@ -18,6 +18,8 @@ public class Entry : MelonMod
     bool _placed;
     string _mapDir;
     List<TriggerVolume> _triggers = new();
+    Dispatcher _dispatcher;
+    IoGraph _graph;
 
     public override void OnInitializeMelon()
     {
@@ -51,10 +53,27 @@ public class Entry : MelonMod
         _placed = true;
         EntityPlacer.Apply(_bsp, LoggerInstance.Msg);
         _triggers = TriggerBuilder.Build(_bsp, LoggerInstance.Msg);
+        _graph = Bsp.IoGraphBuilder.Build(_bsp);
+        _dispatcher = new Dispatcher(_bsp, _graph, LoggerInstance.Msg);
+
+        var debugPath = Path.Combine(_mapDir, "..", "debug_fire");
+        if (File.Exists(debugPath))
+        {
+            var cn = File.ReadAllText(debugPath).Trim();
+            var node = _graph.Nodes.Find(x => x.Classname == cn);
+            if (node is null)
+                LoggerInstance.Warning("debug_fire: no entity of class " + cn);
+            else
+            {
+                LoggerInstance.Msg("debug_fire: firing " + cn + "[" + node.TargetName + "]");
+                _dispatcher.Fire(node, "debug");
+            }
+        }
     }
 
     public override void OnUpdate()
     {
+        _dispatcher?.Run();
         if (_triggers.Count == 0)
             return;
         var head = Player.Head;
@@ -66,7 +85,8 @@ public class Entry : MelonMod
             if (t.Fired || !t.Bounds.Contains(p))
                 continue;
             t.Fired = true;
-            LoggerInstance.Msg($"trigger {t.Classname} fired, target={t.Target}, map={t.Map}");
+            if (_graph is not null && t.EntityIndex >= 0 && t.EntityIndex < _graph.Nodes.Count)
+                _dispatcher.Fire(_graph.Nodes[t.EntityIndex], $"trigger {t.Classname}[{t.Landmark}]");
             if (t.Classname == "trigger_changelevel" && t.Map.Length > 0)
                 LoadNamedMap(t.Map);
         }
@@ -100,6 +120,8 @@ public class Entry : MelonMod
         }
         _placed = false;
         _triggers.Clear();
+        _dispatcher = null;
+        _graph = null;
 
         var sw = Stopwatch.StartNew();
         LoggerInstance.Msg("loading HL1 map " + path);

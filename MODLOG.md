@@ -141,3 +141,45 @@ named entity a self edge. Excluding it drops the count to the real 57.
 **Not done.** Nothing fires yet: the graph is read and logged, but there is no
 dispatcher turning an edge into behaviour (a door opening on a button press).
 That is the remaining work.
+
+## Phase 4b-2 - the dispatcher
+
+**Built.** `mod/Unity/Dispatcher.cs`. A fired entity schedules its targets;
+`Apply` switches on classname: `multi_manager` re-schedules every key that is
+not metadata (the key is the target name, the value is the delay), `trigger_relay`
+chains, doors/buttons/sounds/sequences log what they would do, and anything
+else forwards its own targets. A depth cap of 16 and a per-name de-dupe stop
+loops. `TriggerVolume` now carries its entity index so a fired trigger reaches
+its source node.
+
+**Verified on c1a0.bsp** by firing a `func_button` through a debug hook (a file
+named `debug_fire` in `UserData/HL1MapLoader`, because headless there is no
+player to walk into a trigger):
+
+```
+debug fired func_button[] -> buzzerlightsonmm
+  [1] multi_manager[buzzerlightsonmm]
+  white does not exist, edge dropped
+  [2] env_render[entry_light_toggle]
+  entry_light does not exist, edge dropped
+  [3] scripted_sequence[introroomleanersci1]
+    sequence introroomleanersci1 would run (needs rigged characters)
+  [4] scripted_sentence[buzzerscispeak]
+  [5] ambient_generic[red]
+    sound red would play (no audio asset yet)
+  4 actions still waiting on their delay
+```
+
+The dangling drops are the same `white` / `entry_light` names the graph pass
+reported, so the two agree.
+
+**Two bugs the run exposed.** `multi_manager` keys are the target names
+themselves with the delay as the value - not `target1..N` keys - so the graph
+first counted 106 edges with no multi_manager output at all, and the dispatcher
+then read the value as the target. Both fixed; the graph is 123 named / 106
+edges / 11 dangling.
+
+**Still stubs, on purpose.** Doors and buttons report that they would move,
+because their brushes are baked into the static atlas pages and cannot be
+animated; giving them their own meshes is the next piece of work. Sound and
+scripted sequences have no assets behind them.

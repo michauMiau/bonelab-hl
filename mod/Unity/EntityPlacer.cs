@@ -102,8 +102,9 @@ public static class TriggerBuilder
     public static List<TriggerVolume> Build(BspFile bsp, System.Action<string> log)
     {
         var list = new List<TriggerVolume>();
-        foreach (var e in bsp.Entities)
+        for (var i = 0; i < bsp.Entities.Count; i++)
         {
+            var e = bsp.Entities[i];
             var cn = e.Keys.TryGetValue("classname", out var c) ? c : "";
             if (!cn.StartsWith("trigger_", System.StringComparison.Ordinal))
                 continue;
@@ -117,6 +118,7 @@ public static class TriggerBuilder
                 continue;
             var vol = new TriggerVolume
             {
+                EntityIndex = i,
                 Classname = cn,
                 Target = e.Keys.TryGetValue("target", out var t) ? t : "",
                 Landmark = e.Keys.TryGetValue("landmark", out var l) ? l : "",
