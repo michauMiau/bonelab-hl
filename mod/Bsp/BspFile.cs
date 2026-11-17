@@ -39,6 +39,14 @@ public sealed class BspFile
     public List<TexInfo> Texinfo = new();
     public List<Face> Faces = new();
     public List<Model> Models = new();
+    public Dictionary<string, Miptex> WadTextures = new(StringComparer.OrdinalIgnoreCase);
+
+    public Miptex Resolve(Miptex embedded)
+    {
+        if (embedded.Indices.Length > 0 && embedded.Width > 0 && embedded.Height > 0)
+            return embedded;
+        return WadTextures.TryGetValue(embedded.Name, out var wad) ? wad : null;
+    }
     public List<Miptex> Miptexes = new();
     public List<Entity> Entities = new();
 
@@ -187,11 +195,18 @@ public sealed class BspFile
 
     public int DeclaredMiptexCount;
     public int PlaceholderMiptexCount;
+    public int ExternalMiptexCount;
 
     void PlaceholderMiptex()
     {
         PlaceholderMiptexCount++;
         Miptexes.Add(new Miptex("", 0, 0, Array.Empty<byte>(), Array.Empty<byte>()));
+    }
+
+    void ExternalMiptex(string name, int w, int h)
+    {
+        ExternalMiptexCount++;
+        Miptexes.Add(new Miptex(name, w, h, Array.Empty<byte>(), Array.Empty<byte>()));
     }
 
     void ParseMiptexes()
@@ -225,7 +240,7 @@ public sealed class BspFile
                 mips[m] = BinaryPrimitives.ReadUInt32LittleEndian(raw.Slice(baseOffset + 24 + m * 4, 4));
             if (mips[0] < 0 || baseOffset + mips[0] + (long)w * h > raw.Length)
             {
-                PlaceholderMiptex();
+                ExternalMiptex(name, (int)w, (int)h);
                 continue;
             }
             var p0 = baseOffset + (int)mips[0];

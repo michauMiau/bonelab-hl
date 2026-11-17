@@ -29,11 +29,17 @@ public sealed class BakedAtlas
 
 public static class BakedAtlasBuilder
 {
+    public static int UnresolvedTexture;
+    public static int ResolvedFromWad;
     public static BakedAtlas Build(BspFile bsp, List<FaceMesh> meshes, int pageSize = 1024)
     {
         var textures = new Dictionary<string, Miptex>(StringComparer.OrdinalIgnoreCase);
         foreach (var m in bsp.Miptexes)
-            textures.TryAdd(m.Name, m);
+        {
+            var resolved = bsp.Resolve(m);
+            if (resolved is not null && resolved.Width > 0 && resolved.Height > 0 && resolved.Indices.Length > 0)
+                textures.TryAdd(m.Name, resolved);
+        }
 
         var rects = new List<(int mesh, int x, int y, int w, int h)>();
         for (var i = 0; i < meshes.Count; i++)
@@ -41,8 +47,11 @@ public static class BakedAtlasBuilder
             var mesh = meshes[i];
             if (mesh.Special || mesh.LmSamples.Length == 0)
                 continue;
-            if (!textures.TryGetValue(mesh.Texture, out var tex))
+            if (!textures.TryGetValue(mesh.Texture, out var tex) || tex.Width == 0 || tex.Indices.Length == 0)
+            {
+                UnresolvedTexture++;
                 continue;
+            }
             var x = (int)MathF.Floor(Min(mesh.S));
             var y = (int)MathF.Floor(Min(mesh.T));
             var w = (int)MathF.Ceiling(Max(mesh.S)) - x;
@@ -100,6 +109,8 @@ public static class BakedAtlasBuilder
 
     static void BakeInto(Page page, FaceMesh mesh, Miptex tex, int rx, int ry, int px, int py, int w, int h)
     {
+        if (tex.Width <= 0 || tex.Height <= 0)
+            return;
         var baseRgb = tex.ToRgb24();
         var tw = tex.Width;
         var th = tex.Height;

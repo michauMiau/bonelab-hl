@@ -287,3 +287,43 @@ directory containing `valve`). Maps come from `<game_dir>/valve/maps`, WADs from
 **WAD3 reader.** `mod/Bsp/Wad3.cs`, ported from `hl1bsp/wad3.py`, with the
 miptex header, mip chain and palette. Loads each `*.wad` and logs its texture
 count; verified against a synthetic two-texture WAD.
+
+## Phase 7 - WAD-backed textures (the real cause of the missing level)
+
+**The user sent `boot_camp.bsp`. It is not a broken map.** Its texture lump is
+129 entries of exactly 40 bytes - name, width, height and four zero mip offsets -
+with **no pixel data at all**. The pixels live in `halflife.wad`, `decals.wad`
+and `liquids.wad`, which is what the worldspawn `wad` keyvalue lists. The
+engine resolves those textures **by name**.
+
+So the chain is: `texinfo.miptex` -> name out of the lump -> pixels out of the
+WAD. Neither half was implemented, and the two bugs that followed explain the
+whole report:
+
+- the old `ParseMiptexes` did `continue` on entries with no pixel data, so the
+  100 external entries vanished and every later index shifted. 10482 faces
+  became 1251 meshes.
+- placeholders introduced to fix that kept no name, so `BakeInto` divided by
+  `tex.Height == 0` and the load died with `DivideByZeroException`.
+
+**Fix.** Entries with no pixels are kept as *external* (name and size preserved,
+no indices), `BspFile.WadTextures` holds the WAD textures by name, and
+`BspFile.Resolve` returns the WAD copy for an external entry. `BakedAtlasBuilder`
+resolves before baking and counts anything still unresolvable; `BakeInto`
+returns early on a zero-size texture.
+
+**Verified on `boot_camp.bsp`** with a synthetic WAD carrying the same 129 names
+and sizes:
+
+```
+wad halflife.wad: 129 textures
+miptex lump: 129 declared 129, external 100, placeholders 0
+mesh stats: faces built 10482, dropped: model range 0, texinfo 0, miptex 0, degenerate 0
+bake: 0 faces had no texture
+loaded 10482 faces, 10446 static + 36 moving, 10482 meshes, 26395 triangles,
+46087 vertices, 63 atlas pages, 56591822 px, bounds (142.65, 55.27, 122.73), 4164 ms
+```
+
+**Cost, stated.** 63 pages of 1024x1024 RGBA is about 264 MB of texture memory
+for one map, and the bake took 4.2 s. A map this size wants smaller pages or a
+texture budget; neither is implemented.

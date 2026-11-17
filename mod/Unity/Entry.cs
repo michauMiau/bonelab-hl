@@ -23,6 +23,7 @@ public class Entry : MelonMod
     Dictionary<string, List<MovingEntity>> _moving;
     Config _config;
     string _wadDir;
+    Dictionary<string, HL1MapLoader.Bsp.Miptex> _wadTextures;
 
     public override void OnInitializeMelon()
     {
@@ -161,6 +162,7 @@ public class Entry : MelonMod
                 LoggerInstance.Warning("wad " + Path.GetFileName(path) + " skipped: " + e.Message);
             }
         }
+        _wadTextures = merged;
         LoggerInstance.Msg($"wads: {merged.Count} textures available by name");
     }
 
@@ -218,12 +220,15 @@ public class Entry : MelonMod
         _dispatcher = null;
         _graph = null;
         _moving = null;
+        Unity.BakedAtlasBuilder.UnresolvedTexture = 0;
 
         var sw = Stopwatch.StartNew();
         LoggerInstance.Msg("loading HL1 map " + path);
         var bsp = BspFile.Load(path);
+        bsp.WadTextures = _wadTextures ?? new Dictionary<string, HL1MapLoader.Bsp.Miptex>(StringComparer.OrdinalIgnoreCase);
         bsp.Parse();
         _bsp = bsp;
+        LoggerInstance.Msg($"miptex lump: {bsp.Miptexes.Count} declared {bsp.DeclaredMiptexCount}, external {bsp.ExternalMiptexCount}, placeholders {bsp.PlaceholderMiptexCount}");
         var meshes = Bsp.MeshBuilder.BuildAll(bsp);
         var moving = MovingEntityBuilder.Collect(bsp);
         var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
@@ -245,6 +250,7 @@ public class Entry : MelonMod
             else { bounds.Encapsulate(mf.sharedMesh.bounds); }
         }
         LoggerInstance.Msg("mesh stats: " + Bsp.MeshBuilder.Stats());
+        LoggerInstance.Msg($"bake: {Unity.BakedAtlasBuilder.UnresolvedTexture} faces had no texture");
         LoggerInstance.Msg(
             $"loaded {bsp.Faces.Count} faces, {statics.Count} static + {meshes.Count - statics.Count} moving, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
             $"{atlas.Pages.Count} atlas pages, {atlas.PixelCount} px, bounds {bounds.size}, {sw.ElapsedMilliseconds} ms");

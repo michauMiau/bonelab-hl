@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/home/truenas_admin/hl1-maploader/tools/verify/Verify.csproj": {}
+    "/home/truenas_admin/hl1mod/tools/verify/Verify.csproj": {}
   },
   "projects": {
-    "/home/truenas_admin/hl1-maploader/tools/verify/Verify.csproj": {
+    "/home/truenas_admin/hl1mod/tools/verify/Verify.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/home/truenas_admin/hl1-maploader/tools/verify/Verify.csproj",
+        "projectUniqueName": "/home/truenas_admin/hl1mod/tools/verify/Verify.csproj",
         "projectName": "Verify",
-        "projectPath": "/home/truenas_admin/hl1-maploader/tools/verify/Verify.csproj",
+        "projectPath": "/home/truenas_admin/hl1mod/tools/verify/Verify.csproj",
         "packagesPath": "/root/.nuget/packages/",
-        "outputPath": "/home/truenas_admin/hl1-maploader/tools/verify/obj/",
+        "outputPath": "/home/truenas_admin/hl1mod/tools/verify/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/root/.nuget/NuGet/NuGet.Config"
