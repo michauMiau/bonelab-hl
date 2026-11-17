@@ -355,3 +355,17 @@ visible in the log instead of silent.
 
 **Not a separate bug.** The WAD texture resolution from Phase 7 was real and is
 still needed; this was a second, independent defect on top of it.
+
+## Phase 9 - render-state reporting, gamma/gain
+
+**Added, because guessing had failed twice.** `render state: N renderers (M
+enabled), camera at C, map centre B size S, camera inside map: yes/no` - one line
+that separates "the geometry is not there", "it is there but not where the player
+stands" and "it is there and enabled". On c1a0 headless:
+`37 renderers (37 enabled), camera at (0,0,0), map centre (-14.07, 2.55, 4.88)`.
+
+**Gamma and gain.** The bake multiplies the texture by the lightmap in 8-bit,
+which double-darkens: the page mean is 37/255. `gamma` (default 1 = off) raises
+the lightmap to `1/gamma` before multiplying, which is the gamma-correct form;
+`gain` (default 1) scales it. Both are LUTs over the 256 lightmap values, so the
+bake cost does not change.

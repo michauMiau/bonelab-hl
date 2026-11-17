@@ -22,6 +22,8 @@ public class Entry : MelonMod
     Dispatcher _dispatcher;
     IoGraph _graph;
     Dictionary<string, List<MovingEntity>> _moving;
+    Bounds _bounds;
+    bool _reported;
     Config _config;
     string _wadDir;
     Dictionary<string, HL1MapLoader.Bsp.Miptex> _wadTextures;
@@ -41,6 +43,8 @@ public class Entry : MelonMod
         _config ??= Config.Load(cfgPath, LoggerInstance.Msg);
         MapBuilder.UnitScale = _config.Scale;
         MapBuilder.DumpAtlas = _config.DumpAtlas;
+        BakedAtlasBuilder.Gain = _config.Gain;
+        BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");
 
         var valve = _config.GameDir.Length > 0 ? Combine(_config.GameDir, "valve") : root;
@@ -121,6 +125,7 @@ public class Entry : MelonMod
         _dispatcher?.Run();
         AnimateMoving();
         EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
+        ReportRenderState();
         if (_triggers.Count == 0)
             return;
         var head = Player.Head;
@@ -169,6 +174,23 @@ public class Entry : MelonMod
             foreach (var drive in new[] { "Z:", "F:", "D:", "E:", "G:", "C:" })
                 yield return drive + "\\" + body;
         }
+    }
+
+    void ReportRenderState()
+    {
+        if (_reported || _map is null)
+            return;
+        _reported = true;
+        var cam = Camera.main;
+        var renderers = _map.GetComponentsInChildren<Renderer>(true);
+        var enabled = 0;
+        foreach (var r in renderers)
+            if (r.enabled) enabled++;
+        var c = cam is null ? Vector3.zero : cam.transform.position;
+        LoggerInstance.Msg(
+            $"render state: {renderers.Length} renderers ({enabled} enabled), " +
+            $"camera at {c}, map centre {_bounds.center} size {_bounds.size}, " +
+            $"camera inside map: {_bounds.Contains(c)}");
     }
 
     void HideHub()
@@ -307,6 +329,7 @@ public class Entry : MelonMod
             $"scale {_config.Scale:0.0000} m/unit, HL1 player 72 units = {72 * _config.Scale:0.00} m, " +
             $"map bounds {bounds.size}");
         HideHub();
+        _bounds = bounds;
         LoggerInstance.Msg(
             $"loaded {bsp.Faces.Count} faces, {statics.Count} static + {meshes.Count - statics.Count} moving, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
             $"{atlas.Pages.Count} atlas pages, {atlas.PixelCount} px, bounds {bounds.size}, {sw.ElapsedMilliseconds} ms");

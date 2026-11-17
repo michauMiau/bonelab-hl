@@ -29,6 +29,8 @@ public sealed class BakedAtlas
 
 public static class BakedAtlasBuilder
 {
+    public static float Gain = 1f;
+    public static float Gamma = 1f;
     public static int UnresolvedTexture;
     public static int ResolvedFromWad;
     public static BakedAtlas Build(BspFile bsp, List<FaceMesh> meshes, int pageSize = 1024)
@@ -112,6 +114,9 @@ public static class BakedAtlasBuilder
         if (tex.Width <= 0 || tex.Height <= 0)
             return;
         var baseRgb = tex.ToRgb24();
+        var lmGain = new float[256];
+        for (var i = 0; i < 256; i++)
+            lmGain[i] = MathF.Pow(i / 255f, 1f / Math.Max(Gamma, 0.01f)) * Gain;
         var tw = tex.Width;
         var th = tex.Height;
         var lm = mesh.LmSamples;
@@ -133,12 +138,14 @@ public static class BakedAtlasBuilder
                 var luxS = Math.Clamp((int)MathF.Floor(s / 16f) - los, 0, lw - 1);
                 var li = (luxT * lw + luxS) * 3;
                 var dst = ((py + yy) * page.Size + (px + xx)) * 3;
-                page.Pixels[dst] = (byte)(baseRgb[bi] * lm[li] / 255);
-                page.Pixels[dst + 1] = (byte)(baseRgb[bi + 1] * lm[li + 1] / 255);
-                page.Pixels[dst + 2] = (byte)(baseRgb[bi + 2] * lm[li + 2] / 255);
+                page.Pixels[dst] = Clamp255(baseRgb[bi] * lmGain[lm[li]]);
+                page.Pixels[dst + 1] = Clamp255(baseRgb[bi + 1] * lmGain[lm[li + 1]]);
+                page.Pixels[dst + 2] = Clamp255(baseRgb[bi + 2] * lmGain[lm[li + 2]]);
             }
         }
     }
+
+    static byte Clamp255(float v) => (byte)Math.Clamp(v, 0f, 255f);
 
     static float Min(float[] a)
     {
