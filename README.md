@@ -1,53 +1,100 @@
-# hl1-maploader
+# hl1mod
 
-Reads a GoldSrc BSP v30 (Half-Life 1) and turns it into renderable geometry with
-its own textures and baked lightmaps. Built as the loader core for loading
-Half-Life maps into BONELAB without a Unity crate; the parsing code is plain
-C#/-able Python with no Unity dependency, so it ports to a MelonLoader mod.
+Loads GoldSrc BSP v30 maps into BONELAB at runtime, from the map's own geometry,
+textures and baked lightmaps.
 
-## What it does
+Two halves live here:
 
-- Parses the BSP v30 lumps: planes, vertexes, edges, surfedges, texinfo, faces,
-  lighting, models, embedded miptex textures and the entity lump.
-- Resolves each face's texture, first from the embedded miptex lump, then from
-  the WAD3 files the worldspawn entity lists in its `wad` keyvalue.
-- Builds per-face triangles with texture UVs and lightmap UVs.
-- Packs every lightmap into one atlas texture.
-- Renders previews with a small software rasteriser so the result can be
-  checked without a GPU or a game.
+- `hl1bsp/` - the original Python loader, used to settle the format questions
+  (lightmap extents, memory cost of each lighting carry, previews). Plain
+  Python, no Unity dependency.
+- `mod/` - the C# MelonLoader mod that actually runs in the game.
 
-## Run it
+## Install
+
+1. MelonLoader 0.7.3 in the BONELAB install (the release zip, plus BoneLib in
+   `Mods/` if you want the menu).
+2. `HL1MapLoader.dll` into `<game>/Mods/`.
+3. Your own `.bsp` files into `<game>/UserData/HL1MapLoader/maps/`.
+
+`UserData/HL1MapLoader/maps/` is the only place the mod looks. Every `*.bsp`
+there gets an entry in a BoneLib menu page named **HL1 Maps**; at startup the
+first one alphabetically is loaded, the rest you pick from that menu.
+
+The maps must be your own copies out of a game you own (Half-Life, Blue Shift,
+Opposing Force). The loader reads the BSP only - it does not create or ship
+levels.
+
+## Where things show up
+
+`MelonLoader/Latest.log`. The loader logs one block per map:
+
+```
+loaded 3695 faces, 3282 static + 413 moving, 3695 meshes, 9855 triangles,
+17245 vertices, 15 atlas pages, 13664382 px, bounds (70.00, 20.90, 56.08), 1222 ms
+entities: 252 total, 32 classnames
+io graph: 123 named, 106 edges, 11 dangling
+trigger volumes: 12
+moving entities: 14
+BoneMenu: 1 maps listed under "HL1 Maps"
+```
+
+### Debug hook
+
+Create `<game>/UserData/HL1MapLoader/debug_fire` containing either a classname
+or a targetname. At load the mod fires it through the I/O dispatcher and logs
+the whole chain. Delete the file to go back to normal play.
+
+```
+$ echo doorbars > UserData/HL1MapLoader/debug_fire
+[HL1_Map_Loader] [6] func_door[doors]
+[HL1_Map_Loader]     door doors x2 -> open
+```
+
+## What it does today
+
+- BSP v30: geometry, embedded miptex, entities, all 15 lumps.
+- Lighting: each face's texture rect multiplied by its lightmap, packed into
+  atlas pages, `Unlit/Texture`. 41.5 MB for c1a0.
+- Collision: `MeshCollider` on the static mesh.
+- Brush entities that move (`func_door`, `func_door_rotating`, `func_plat`,
+  `func_rotating`, `func_pushable`, `func_button`) get their own mesh and baked
+  page, so doors slide and rotating doors turn.
+- Triggers from the BSP models, tested against the player head.
+- GoldSrc I/O graph: `target`/`targetname`/`targetN`, `multi_manager`,
+  `trigger_relay`, delay queue.
+- `trigger_changelevel` loads the target map.
+
+## What it does not do
+
+- **No characters.** Bonelab NPCs are puppet rigs with `HumanBodyBones`;
+  Half-Life NPCs are sprite MDLs. `scripted_sequence` and `monster_*` have
+  nothing to animate. See `docs/AI_PORT.md`.
+- **No audio.** `ambient_generic` and `scripted_sentence` have no assets behind
+  them.
+- **Triggers are AABBs** of the brush bounds, not the brush hull, and fire on
+  the player's head position rather than a real overlap.
+- **Buttons do not physically press**; `func_plat` and `func_rotating` have no
+  instance in c1a0 to check against.
+
+## The Python half
 
 ```sh
 python3 -m unittest discover -s tests          # needs data/c1a0.bsp
 sh tools/fetch_test_data.sh                    # fetch that test map
 python3 -m hl1bsp.preview data/c1a0.bsp -o out
-```
-
-`out/` gets `albedo.png`, `lightmap.png`, `vertex.png` and `lightmap_atlas.png`.
-
-Useful checks:
-
-```sh
 python3 tools/check_lightmap.py data/c1a0.bsp   # byte-exact lightmap blocks
 python3 tools/measure_memory.py data/c1a0.bsp   # atlas vs baked cost
 python3 tools/engine_extents.py data/c1a0.bsp   # independent extents formula
 ```
 
-## Layout
+`out/` gets `albedo.png`, `lightmap.png`, `vertex.png` and `lightmap_atlas.png`.
+`data/` is gitignored; the test map is fetched by `tools/fetch_test_data.sh`.
 
-- `hl1bsp/bsp.py` BSP v30 reader, entities, embedded textures
-- `hl1bsp/wad3.py` WAD3 reader and writer
-- `hl1bsp/mesh.py` faces to triangles, lightmap extents, reconciliation
-- `hl1bsp/lighting.py` atlas packing, bake and vertex-colour costing
-- `hl1bsp/raster.py` software rasteriser used for previews
-- `hl1bsp/preview.py` CLI
-- `docs/LIGHTING.md` the lighting options, measured, and the recommendation
+## Verified where
 
-## Status
-
-Local only for now: no git remote, the mod is developed locally too. Verified
-against a real Valve BSP v30: 3,695 faces, lightmap blocks byte-exact, every face
-resolves a texture, lightmap UVs normalised. See `docs/LIGHTING.md` for what is
-measured and what is still unproven. `data/` is gitignored; the test map is
-fetched by `tools/fetch_test_data.sh`.
+Everything above was run in BONELAB under Wine and read out of
+`MelonLoader/Latest.log`. The game dies on a page fault before the player rig
+exists in that environment, so rendering, lighting and scale have **not** been
+seen by the author - only their numbers. `docs/` and `MODLOG.md` record what was
+measured and what was inferred.
