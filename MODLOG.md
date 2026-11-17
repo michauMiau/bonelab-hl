@@ -369,3 +369,19 @@ which double-darkens: the page mean is 37/255. `gamma` (default 1 = off) raises
 the lightmap to `1/gamma` before multiplying, which is the gamma-correct form;
 `gain` (default 1) scales it. Both are LUTs over the 256 lightmap values, so the
 bake cost does not change.
+
+## Phase 10 - URP
+
+**Found by looking at the assemblies, not by guessing.** Bonelab ships
+`Unity.RenderPipelines.Universal.Runtime.dll` - it renders through **URP**. A
+material built on the built-in `Unlit/Texture` is not a URP shader, which is why
+the map could have a correct mesh, a correct baked atlas, correct UVs, an enabled
+renderer and still not appear.
+
+`FindShader()` now tries `Universal Render Pipeline/Unlit`, then
+`Universal Render Pipeline/Lit`, then `Unlit/Texture`, and finally falls back to
+whatever shader an existing scene renderer uses. The chosen name is logged.
+
+**Caveat recorded honestly.** In the headless Wine environment none of the URP
+shaders are loaded, so the local run still logs `Unlit/Texture`; the headless
+harness cannot confirm this fix. It needs a real run.

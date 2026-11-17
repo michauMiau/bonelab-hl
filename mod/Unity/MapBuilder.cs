@@ -9,9 +9,7 @@ public static class MapBuilder
 
     public static GameObject Build(BspFile bsp, List<FaceMesh> meshes, BakedAtlas atlas, Transform parent, System.Action<string> log = null)
     {
-        var shader = Shader.Find("Unlit/Texture");
-        if (shader is null)
-            throw new InvalidOperationException("Unlit/Texture shader is not in this build");
+        var shader = FindShader();
 
         var root = new GameObject("HL1Map");
         root.transform.SetParent(parent, false);
@@ -34,12 +32,34 @@ public static class MapBuilder
             if (page == atlas.Pages[0])
             {
                 LogPageStats(page, log);
-                log?.Invoke($"shader {shader.name ?? "NULL"}, uv {UvRange(mesh)}");
+                log?.Invoke($"shader {shader?.name ?? "NULL"}, uv {UvRange(mesh)}");
                 if (DumpAtlas)
                     DumpPage(page, 0);
             }
         }
         return root;
+    }
+
+    static Shader FindShader()
+    {
+        foreach (var name in new[]
+                 {
+                     "Universal Render Pipeline/Unlit",
+                     "Universal Render Pipeline/Lit",
+                     "Unlit/Texture",
+                 })
+        {
+            var s = Shader.Find(name);
+            if (s is not null)
+                return s;
+        }
+        foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())
+        {
+            var s = r.sharedMaterial?.shader;
+            if (s is not null)
+                return s;
+        }
+        return null;
     }
 
     public static bool DumpAtlas;
