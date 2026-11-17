@@ -14,6 +14,11 @@ public static class LevelMenu
             return;
         try
         {
+            if (!System.IO.Directory.Exists(mapDir))
+            {
+                log("no maps directory at " + mapDir);
+                return;
+            }
             var maps = System.IO.Directory.GetFiles(mapDir, "*.bsp");
             System.Array.Sort(maps);
             if (maps.Length == 0)

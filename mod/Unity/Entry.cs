@@ -13,6 +13,7 @@ namespace HL1MapLoader;
 
 public class Entry : MelonMod
 {
+    public const string Version = "0.0.3";
     GameObject _map;
     BspFile _bsp;
     bool _placed;
@@ -27,7 +28,7 @@ public class Entry : MelonMod
 
     public override void OnInitializeMelon()
     {
-        LoggerInstance.Msg("HL1 Map Loader ready");
+        LoggerInstance.Msg("HL1 Map Loader ready (v" + Version + ")");
     }
 
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
@@ -44,12 +45,16 @@ public class Entry : MelonMod
         if (_config.GameDir.Length == 0 || !Directory.Exists(valve))
             valve = root;
         if (_config.GameDir.Length > 0)
-            LoggerInstance.Msg($"game_dir resolved to {valve}");
+            LoggerInstance.Warning(Directory.Exists(valve)
+                ? $"game_dir resolved to {valve}"
+                : $"game_dir '{_config.GameDir}' has no valve directory, falling back to {_mapDir}");
         _wadDir = valve;
         _mapDir = Directory.Exists(Path.Combine(valve, "maps"))
             ? Path.Combine(valve, "maps")
             : valve;
         LoggerInstance.Msg($"layout: maps in {_mapDir}, wads in {_wadDir}");
+        if (!Directory.Exists(_mapDir))
+            LoggerInstance.Warning("maps directory does not exist, set game_dir or create it");
         LoadWads();
 
         if (!Directory.Exists(_mapDir))
@@ -145,7 +150,11 @@ public class Entry : MelonMod
         yield return path;
         yield return path.Replace('/', '\\');
         if (path.StartsWith("/", System.StringComparison.Ordinal))
-            yield return "Z:\\" + path.Substring(1).Replace('/', '\\');
+        {
+            var body = path.Substring(1).Replace('/', '\\');
+            foreach (var drive in new[] { "Z:", "F:", "D:", "E:", "G:", "C:" })
+                yield return drive + "\\" + body;
+        }
     }
 
     void HideHub()
@@ -170,6 +179,12 @@ public class Entry : MelonMod
     void LoadWads()
     {
         var merged = new Dictionary<string, HL1MapLoader.Bsp.Miptex>(StringComparer.OrdinalIgnoreCase);
+        if (!Directory.Exists(_wadDir))
+        {
+            LoggerInstance.Msg("no wad directory, embedded textures only");
+            _wadTextures = merged;
+            return;
+        }
         foreach (var path in Directory.GetFiles(_wadDir, "*.wad"))
         {
             try
