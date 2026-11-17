@@ -11,6 +11,7 @@ public sealed class Config
     public bool VerboseRig = false;
     public string GameDir = "";
     public bool HideHub = false;
+    public int PageSize = 1024;
 
     public static Config Load(string path, System.Action<string> log)
     {
@@ -36,6 +37,7 @@ public sealed class Config
                 case "load_map": cfg.LoadMap = val; break;
                 case "scale": if (float.TryParse(val, out var s) && s > 0f) cfg.Scale = s; break;
                 case "teleport": cfg.Teleport = val != "0" && val.ToLowerInvariant() != "false"; break;
+                case "page_size": if (int.TryParse(val, out var ps) && ps >= 128 && ps <= 4096) cfg.PageSize = ps; break;
                 case "hide_hub": cfg.HideHub = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "game_dir": cfg.GameDir = val.Trim(); break;
                 case "verbose_rig": cfg.VerboseRig = val == "1" || val.ToLowerInvariant() == "true"; break;

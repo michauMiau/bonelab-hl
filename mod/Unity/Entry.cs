@@ -269,7 +269,7 @@ public class Entry : MelonMod
         var meshes = Bsp.MeshBuilder.BuildAll(bsp);
         var moving = MovingEntityBuilder.Collect(bsp);
         var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
-        var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics);
+        var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics, _config.PageSize);
         _map = Unity.MapBuilder.Build(bsp, statics, atlas, null, LoggerInstance.Msg);
         _moving = MovingEntityBuilder.Build(bsp, meshes, moving, _map.transform, LoggerInstance.Msg);
 
@@ -287,7 +287,8 @@ public class Entry : MelonMod
             else { bounds.Encapsulate(mf.sharedMesh.bounds); }
         }
         LoggerInstance.Msg("mesh stats: " + Bsp.MeshBuilder.Stats());
-        LoggerInstance.Msg($"bake: {Unity.BakedAtlasBuilder.UnresolvedTexture} faces had no texture");
+        LoggerInstance.Msg($"bake: {Unity.BakedAtlasBuilder.UnresolvedTexture} faces had no texture, " +
+            $"{_config.PageSize}px pages, {atlas.PixelCount * 4L / (1024 * 1024)} MB of texture memory");
         LoggerInstance.Msg(
             $"scale {_config.Scale:0.0000} m/unit, HL1 player 72 units = {72 * _config.Scale:0.00} m, " +
             $"map bounds {bounds.size}");

@@ -7,3 +7,4 @@ scale = 0.0254
 teleport = true
 hide_hub = false
 verbose_rig = false
+page_size = 1024      # atlas page edge, 128..4096
