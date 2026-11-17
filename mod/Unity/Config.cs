@@ -1,0 +1,44 @@
+using System.IO;
+
+namespace HL1MapLoader.Unity;
+
+public sealed class Config
+{
+    public bool AutoLoad = true;
+    public string LoadMap = "";
+    public float Scale = 0.0254f;
+    public bool Teleport = true;
+    public bool VerboseRig = false;
+
+    public static Config Load(string path, System.Action<string> log)
+    {
+        var cfg = new Config();
+        if (!File.Exists(path))
+        {
+            log("config: none at " + path + ", defaults in use");
+            return cfg;
+        }
+        foreach (var raw in File.ReadAllLines(path))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0 || line[0] == '#' || line[0] == ';')
+                continue;
+            var eq = line.IndexOf('=');
+            if (eq < 0)
+                continue;
+            var key = line.Substring(0, eq).Trim().ToLowerInvariant();
+            var val = line.Substring(eq + 1).Trim();
+            switch (key)
+            {
+                case "auto_load": cfg.AutoLoad = val != "0" && val.ToLowerInvariant() != "false"; break;
+                case "load_map": cfg.LoadMap = val; break;
+                case "scale": if (float.TryParse(val, out var s) && s > 0f) cfg.Scale = s; break;
+                case "teleport": cfg.Teleport = val != "0" && val.ToLowerInvariant() != "false"; break;
+                case "verbose_rig": cfg.VerboseRig = val == "1" || val.ToLowerInvariant() == "true"; break;
+                default: log("config: unknown key " + key); break;
+            }
+        }
+        log($"config: auto_load={cfg.AutoLoad} load_map='{cfg.LoadMap}' scale={cfg.Scale} teleport={cfg.Teleport}");
+        return cfg;
+    }
+}

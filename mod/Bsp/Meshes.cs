@@ -31,6 +31,15 @@ public sealed class FaceMesh
 
 public static class MeshBuilder
 {
+    public static int SkipNoTexinfo;
+    public static int SkipNoMiptex;
+    public static int SkipDegenerate;
+    public static int SkipModelRange;
+    public static int Built;
+
+    public static string Stats() =>
+        $"faces built {Built}, dropped: model range {SkipModelRange}, texinfo {SkipNoTexinfo}, miptex {SkipNoMiptex}, degenerate {SkipDegenerate}";
+
     public static List<FaceMesh> BuildAll(BspFile bsp)
     {
         var all = new List<FaceMesh>();
@@ -49,18 +58,31 @@ public static class MeshBuilder
         for (var fi = model.Firstface; fi < model.Firstface + model.Numfaces; fi++)
         {
             if (fi < 0 || fi >= bsp.Faces.Count)
+            {
+                SkipModelRange++;
                 continue;
+            }
             var face = bsp.Faces[fi];
             if (face.Texinfo < 0 || face.Texinfo >= bsp.Texinfo.Count)
+            {
+                SkipNoTexinfo++;
                 continue;
+            }
             var ti = bsp.Texinfo[face.Texinfo];
             if (ti.Miptex < 0 || ti.Miptex >= bsp.Miptexes.Count)
+            {
+                SkipNoMiptex++;
                 continue;
+            }
             var tex = bsp.Miptexes[ti.Miptex];
 
             var idx = FaceVertexIndices(bsp, face);
             if (idx.Count < 3)
+            {
+                SkipDegenerate++;
                 continue;
+            }
+            Built++;
 
             var pts = new float[idx.Count][];
             var sAxis = new[] { ti.Vecs[0], ti.Vecs[1], ti.Vecs[2] };

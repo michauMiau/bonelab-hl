@@ -21,6 +21,7 @@ public class Entry : MelonMod
     Dispatcher _dispatcher;
     IoGraph _graph;
     Dictionary<string, List<MovingEntity>> _moving;
+    Config _config;
 
     public override void OnInitializeMelon()
     {
@@ -29,15 +30,26 @@ public class Entry : MelonMod
 
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
     {
-        if (_map != null)
-            return;
-        _mapDir = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader", "maps");
+        LoggerInstance.Msg("scene " + sceneName);
+        var root = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader");
+        _mapDir = Path.Combine(root, "maps");
+        _config ??= Config.Load(Path.Combine(root, "config.txt"), LoggerInstance.Msg);
+        MapBuilder.UnitScale = _config.Scale;
         if (!Directory.Exists(_mapDir))
             return;
         LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg);
-        var bsp = Directory.GetFiles(_mapDir, "*.bsp").OrderBy(x => x).FirstOrDefault();
-        if (bsp is null)
+        if (_map != null || !_config.AutoLoad)
             return;
+        if (sceneName.ToLowerInvariant().Contains("loading"))
+            return;
+        var bsp = _config.LoadMap.Length > 0
+            ? Path.Combine(_mapDir, _config.LoadMap + ".bsp")
+            : Directory.GetFiles(_mapDir, "*.bsp").OrderBy(x => x).FirstOrDefault();
+        if (bsp is null || !File.Exists(bsp))
+        {
+            LoggerInstance.Warning("no map to load in " + _mapDir);
+            return;
+        }
         try
         {
             LoadMap(bsp);
@@ -167,7 +179,7 @@ public class Entry : MelonMod
         var moving = MovingEntityBuilder.Collect(bsp);
         var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
         var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics);
-        _map = Unity.MapBuilder.Build(bsp, statics, atlas, null);
+        _map = Unity.MapBuilder.Build(bsp, statics, atlas, null, LoggerInstance.Msg);
         _moving = MovingEntityBuilder.Build(bsp, meshes, moving, _map.transform, LoggerInstance.Msg);
 
         long tris = 0;
@@ -183,6 +195,7 @@ public class Entry : MelonMod
             if (first) { bounds = mf.sharedMesh.bounds; first = false; }
             else { bounds.Encapsulate(mf.sharedMesh.bounds); }
         }
+        LoggerInstance.Msg("mesh stats: " + Bsp.MeshBuilder.Stats());
         LoggerInstance.Msg(
             $"loaded {bsp.Faces.Count} faces, {statics.Count} static + {meshes.Count - statics.Count} moving, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
             $"{atlas.Pages.Count} atlas pages, {atlas.PixelCount} px, bounds {bounds.size}, {sw.ElapsedMilliseconds} ms");

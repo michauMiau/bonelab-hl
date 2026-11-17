@@ -26,8 +26,13 @@ public static class EntityPlacer
     }
 
     public static (Vector3 pos, Quaternion rot)? PendingSpawn { get; private set; }
+    static bool _waited;
 
-    public static void ClearPendingSpawn() => PendingSpawn = null;
+    public static void ClearPendingSpawn()
+    {
+        PendingSpawn = null;
+        _waited = false;
+    }
 
     public static void TryApplySpawn(System.Action<string> log)
     {
@@ -38,7 +43,11 @@ public static class EntityPlacer
         {
             if (Player.Head is null)
             {
-                log("waiting for the player rig before applying the spawn");
+                if (!_waited)
+                {
+                    _waited = true;
+                    log("waiting for the player rig before applying the spawn");
+                }
                 return;
             }
             var go = new GameObject("HL1PlayerStart");

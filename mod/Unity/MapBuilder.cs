@@ -5,9 +5,9 @@ namespace HL1MapLoader.Unity;
 
 public static class MapBuilder
 {
-    public const float UnitScale = 0.0254f;
+    public static float UnitScale = 0.0254f;
 
-    public static GameObject Build(BspFile bsp, List<FaceMesh> meshes, BakedAtlas atlas, Transform parent)
+    public static GameObject Build(BspFile bsp, List<FaceMesh> meshes, BakedAtlas atlas, Transform parent, System.Action<string> log = null)
     {
         var shader = Shader.Find("Unlit/Texture");
         if (shader is null)
@@ -31,13 +31,24 @@ public static class MapBuilder
             };
             var col = go.AddComponent<MeshCollider>();
             col.sharedMesh = mesh;
+            if (page == atlas.Pages[0])
+                LogPageStats(page, log);
         }
         return root;
     }
 
+    public static void LogPageStats(Page page, System.Action<string> log)
+    {
+        long sum = 0;
+        var n = page.Size * page.Size * 3;
+        for (var i = 0; i < n; i++)
+            sum += page.Pixels[i];
+        log($"  page {page.Size}x{page.Size} mean byte {sum / n}");
+    }
+
     static Texture2D CreateTexture(Page page)
     {
-        var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGB24, true)
+        var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGBA32, true)
         {
             wrapMode = TextureWrapMode.Clamp,
             filterMode = FilterMode.Bilinear,

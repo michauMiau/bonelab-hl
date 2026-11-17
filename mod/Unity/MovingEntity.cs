@@ -118,7 +118,7 @@ public static class MovingEntityBuilder
 
     static Texture2D PageTexture(Page page)
     {
-        var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGB24, true)
+        var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGBA32, true)
         {
             wrapMode = TextureWrapMode.Clamp,
             filterMode = FilterMode.Bilinear,

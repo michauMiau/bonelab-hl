@@ -26,7 +26,7 @@ public static class LevelMenu
                 return;
             }
 
-            var page = root.CreatePage(PageName, new Color(1f, 0.62f, 0.16f), maps.Length + 1, true);
+            var page = root.CreatePage(PageName, new Color(1f, 0.62f, 0.16f), maps.Length + 1, false);
             foreach (var path in maps)
             {
                 var label = System.IO.Path.GetFileNameWithoutExtension(path);
