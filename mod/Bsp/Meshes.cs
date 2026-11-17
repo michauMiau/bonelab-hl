@@ -15,6 +15,7 @@ public sealed class FaceMesh
     public int Lightofs;
     public int Numstyles = 1;
     public BspVector3 PlaneNormal;
+    public int ModelIndex;
 
     internal float[] S = Array.Empty<float>();
     internal float[] T = Array.Empty<float>();
@@ -86,6 +87,7 @@ public static class MeshBuilder
 
             var mesh = new FaceMesh
             {
+                ModelIndex = modelIndex,
                 Texture = tex.Name,
                 TexWidth = tex.Width,
                 TexHeight = tex.Height,

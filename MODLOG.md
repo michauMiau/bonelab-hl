@@ -183,3 +183,45 @@ edges / 11 dangling.
 because their brushes are baked into the static atlas pages and cannot be
 animated; giving them their own meshes is the next piece of work. Sound and
 scripted sequences have no assets behind them.
+
+## Phase 4c - moving brushes
+
+**The problem.** Doors, buttons and rotating brushes were baked into the static
+atlas pages, so they could not move. The fix is architectural: brush entities
+that can move get their own GameObject and their own baked page, and their
+faces are left out of the static bake.
+
+**Built.** `MovingEntity` + `MovingEntityBuilder`. `Collect` finds the model
+indices of `func_door`, `func_door_rotating`, `func_plat`, `func_rotating`,
+`func_pushable` and `func_button`. `Entry` bakes the remaining faces into the
+static pages and builds one object per moving entity from the same
+`BakedAtlasBuilder` + `MapBuilder.BuildMesh` path, so a moving brush carries its
+own lightmap. `FaceMesh.ModelIndex` was added to know which model a face came
+from. Travel comes from the brush size projected on `movedir`; speed from the
+entity's `speed`. `Entry.AnimateMoving` eases each one between its closed and
+open position.
+
+**Verified on c1a0.bsp:**
+
+```
+moving entities: 14
+loaded 3695 faces, 3282 static + 413 moving, 3695 meshes, 9855 triangles,
+17245 vertices, 15 atlas pages, 13664382 px, bounds (70.00, 20.90, 56.08), 1207 ms
+```
+
+and firing whatever targets `doorbars`:
+
+```
+[6] func_door[doors]        door doors x2 -> open
+[7] func_door[doorbars]     door doorbars x4 -> open
+[8] func_door_rotating[doorwheels]  door doorwheels x4 -> open
+```
+
+**Bug the run exposed.** Several brushes in c1a0 share one targetname on purpose
+so a single trigger opens them all, and the first version keyed the moving
+entities by name so only the last brush moved. The dictionary is now keyed to a
+list, and the dispatcher toggles every brush with that name.
+
+**Still open.** `func_door_rotating` currently slides like a door instead of
+rotating, and the buttons have no physical press. `func_plat` and `func_rotating`
+have no HL1 map instance in c1a0 to check against.

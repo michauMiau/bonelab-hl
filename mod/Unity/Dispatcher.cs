@@ -10,12 +10,14 @@ public sealed class Dispatcher
     readonly System.Action<string> _log;
     readonly List<(float at, string name, int depth)> _queue = new();
     readonly HashSet<string> _scheduled = new();
+    readonly Dictionary<string, List<MovingEntity>> _moving;
     int _fired;
 
-    public Dispatcher(BspFile bsp, IoGraph graph, System.Action<string> log)
+    public Dispatcher(BspFile bsp, IoGraph graph, Dictionary<string, List<MovingEntity>> moving, System.Action<string> log)
     {
         _bsp = bsp;
         _graph = graph;
+        _moving = moving;
         _log = log;
     }
 
@@ -64,6 +66,16 @@ public sealed class Dispatcher
             _log($"  {_queue.Count} actions still waiting on their delay");
     }
 
+    bool Toggle(IoNode node, string what)
+    {
+        if (_moving is null || node.TargetName.Length == 0 || !_moving.TryGetValue("n:" + node.TargetName, out var list))
+            return false;
+        foreach (var me in list)
+            me.Open = !me.Open;
+        _log($"    {what} {node.TargetName} x{list.Count} -> {(list[0].Open ? "open" : "closed")}");
+        return true;
+    }
+
     void Apply(string name, int depth)
     {
         var node = _graph.ByName[name];
@@ -92,11 +104,13 @@ public sealed class Dispatcher
 
             case "func_door":
             case "func_door_rotating":
-                _log($"    door {node.TargetName} would slide (needs its own mesh)");
+                if (Toggle(node, "door"))
+                    break;
+                _log($"    door {node.TargetName} has no mesh");
                 break;
 
             case "func_button":
-                _log($"    button {node.TargetName} would press (needs its own mesh)");
+                Toggle(node, "button");
                 break;
 
             case "ambient_generic":

@@ -20,6 +20,7 @@ public class Entry : MelonMod
     List<TriggerVolume> _triggers = new();
     Dispatcher _dispatcher;
     IoGraph _graph;
+    Dictionary<string, List<MovingEntity>> _moving;
 
     public override void OnInitializeMelon()
     {
@@ -54,19 +55,26 @@ public class Entry : MelonMod
         EntityPlacer.Apply(_bsp, LoggerInstance.Msg);
         _triggers = TriggerBuilder.Build(_bsp, LoggerInstance.Msg);
         _graph = Bsp.IoGraphBuilder.Build(_bsp);
-        _dispatcher = new Dispatcher(_bsp, _graph, LoggerInstance.Msg);
+        _dispatcher = new Dispatcher(_bsp, _graph, _moving, LoggerInstance.Msg);
 
         var debugPath = Path.Combine(_mapDir, "..", "debug_fire");
         if (File.Exists(debugPath))
         {
-            var cn = File.ReadAllText(debugPath).Trim();
-            var node = _graph.Nodes.Find(x => x.Classname == cn);
-            if (node is null)
-                LoggerInstance.Warning("debug_fire: no entity of class " + cn);
+            var spec = File.ReadAllText(debugPath).Trim();
+            var byClass = _graph.Nodes.Find(x => x.Classname == spec);
+            if (byClass is not null)
+            {
+                LoggerInstance.Msg("debug_fire: firing class " + spec);
+                _dispatcher.Fire(byClass, "debug");
+            }
             else
             {
-                LoggerInstance.Msg("debug_fire: firing " + cn + "[" + node.TargetName + "]");
-                _dispatcher.Fire(node, "debug");
+                var sources = _graph.Nodes.Where(x => x.Targets.Contains(spec)).ToList();
+                if (sources.Count == 0)
+                    LoggerInstance.Warning("debug_fire: nothing matches " + spec);
+                else
+                    foreach (var src in sources)
+                        _dispatcher.Fire(src, "debug->" + spec);
             }
         }
     }
@@ -74,6 +82,7 @@ public class Entry : MelonMod
     public override void OnUpdate()
     {
         _dispatcher?.Run();
+        AnimateMoving();
         if (_triggers.Count == 0)
             return;
         var head = Player.Head;
@@ -89,6 +98,26 @@ public class Entry : MelonMod
                 _dispatcher.Fire(_graph.Nodes[t.EntityIndex], $"trigger {t.Classname}[{t.Landmark}]");
             if (t.Classname == "trigger_changelevel" && t.Map.Length > 0)
                 LoadNamedMap(t.Map);
+        }
+    }
+
+    void AnimateMoving()
+    {
+        if (_moving is null)
+            return;
+        var seen = new HashSet<MovingEntity>();
+        foreach (var list in _moving.Values)
+        {
+            foreach (var me in list)
+            {
+                if (!seen.Add(me) || me.Speed <= 0f)
+                    continue;
+                var target = me.Open ? 1f : 0f;
+                if (Mathf.Abs(me.T - target) < 1e-4f)
+                    continue;
+                me.T = Mathf.MoveTowards(me.T, target, me.Speed * Time.deltaTime / Mathf.Max(me.Travel, 1e-3f));
+                me.Go.transform.localPosition = me.MoveDir * (me.Travel * me.T);
+            }
         }
     }
 
@@ -122,6 +151,7 @@ public class Entry : MelonMod
         _triggers.Clear();
         _dispatcher = null;
         _graph = null;
+        _moving = null;
 
         var sw = Stopwatch.StartNew();
         LoggerInstance.Msg("loading HL1 map " + path);
@@ -129,8 +159,11 @@ public class Entry : MelonMod
         bsp.Parse();
         _bsp = bsp;
         var meshes = Bsp.MeshBuilder.BuildAll(bsp);
-        var atlas = Unity.BakedAtlasBuilder.Build(bsp, meshes);
-        _map = Unity.MapBuilder.Build(bsp, meshes, atlas, null);
+        var moving = MovingEntityBuilder.Collect(bsp);
+        var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
+        var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics);
+        _map = Unity.MapBuilder.Build(bsp, statics, atlas, null);
+        _moving = MovingEntityBuilder.Build(bsp, meshes, moving, _map.transform, LoggerInstance.Msg);
 
         long tris = 0;
         long verts = 0;
@@ -146,7 +179,7 @@ public class Entry : MelonMod
             else { bounds.Encapsulate(mf.sharedMesh.bounds); }
         }
         LoggerInstance.Msg(
-            $"loaded {bsp.Faces.Count} faces, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
+            $"loaded {bsp.Faces.Count} faces, {statics.Count} static + {meshes.Count - statics.Count} moving, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
             $"{atlas.Pages.Count} atlas pages, {atlas.PixelCount} px, bounds {bounds.size}, {sw.ElapsedMilliseconds} ms");
     }
 }

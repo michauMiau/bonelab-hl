@@ -51,7 +51,7 @@ public static class MapBuilder
         return tex;
     }
 
-    static Mesh BuildMesh(Page page, List<FaceMesh> meshes)
+    public static Mesh BuildMesh(Page page, List<FaceMesh> meshes)
     {
         var verts = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector3>();
         var uvs = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector2>();
