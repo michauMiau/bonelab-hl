@@ -1,0 +1,9 @@
+# HL1 Map Loader - drop this next to UserData as HL1MapLoader.cfg
+# Half-Life install root (the directory that contains valve/)
+game_dir = Z:\steam\steamapps\common\Half-Life
+auto_load = true
+load_map =
+scale = 0.0254
+teleport = true
+hide_hub = false
+verbose_rig = false

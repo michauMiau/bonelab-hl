@@ -34,7 +34,10 @@ public class Entry : MelonMod
     {
         LoggerInstance.Msg("scene " + sceneName);
         var root = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader");
-        _config ??= Config.Load(Path.Combine(root, "config.txt"), LoggerInstance.Msg);
+        var cfgPath = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader.cfg");
+        if (!File.Exists(cfgPath))
+            cfgPath = Path.Combine(root, "config.txt");
+        _config ??= Config.Load(cfgPath, LoggerInstance.Msg);
         MapBuilder.UnitScale = _config.Scale;
 
         var valve = _config.GameDir.Length > 0 ? Combine(_config.GameDir, "valve") : root;
