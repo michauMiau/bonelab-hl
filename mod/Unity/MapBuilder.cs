@@ -9,7 +9,10 @@ public static class MapBuilder
 
     public static GameObject Build(BspFile bsp, List<FaceMesh> meshes, BakedAtlas atlas, Transform parent, System.Action<string> log = null)
     {
+        _shaderLog = log;
         var shader = FindShader();
+        if (shader is null)
+            throw new InvalidOperationException("no usable shader found");
 
         var root = new GameObject("HL1Map");
         root.transform.SetParent(parent, false);
@@ -40,19 +43,27 @@ public static class MapBuilder
         return root;
     }
 
+    static System.Action<string> _shaderLog;
+
     static Shader FindShader()
     {
-        foreach (var name in new[]
-                 {
-                     "Universal Render Pipeline/Unlit",
-                     "Universal Render Pipeline/Lit",
-                     "Unlit/Texture",
-                 })
+        var all = UnityEngine.Resources.FindObjectsOfTypeAll<Shader>();
+        _shaderLog?.Invoke($"shaders loaded: {all.Length}");
+        Shader urpUnlit = null, urpLit = null, fallback = null;
+        foreach (var s in all)
         {
-            var s = Shader.Find(name);
-            if (s is not null)
-                return s;
+            var n = s.name;
+            if (n == "SLZ/LitMAS/LitMAS Standard") urpUnlit ??= s;
+            else if (n == "SLZ/Icon Billboard") urpLit ??= s;
+            else if (fallback is null && n == "Unlit/Texture") fallback = s;
         }
+        var names = new List<string>();
+        foreach (var s in all)
+            names.Add(s.name);
+        _shaderLog?.Invoke("shader names: " + string.Join(", ", names));
+        var pick = urpUnlit ?? urpLit ?? fallback ?? Shader.Find("Unlit/Texture");
+        if (pick is not null)
+            return pick;
         foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())
         {
             var s = r.sharedMaterial?.shader;

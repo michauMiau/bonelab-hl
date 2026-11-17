@@ -385,3 +385,25 @@ whatever shader an existing scene renderer uses. The chosen name is logged.
 **Caveat recorded honestly.** In the headless Wine environment none of the URP
 shaders are loaded, so the local run still logs `Unlit/Texture`; the headless
 harness cannot confirm this fix. It needs a real run.
+
+## Phase 11 - the shader, found on the Windows box
+
+**Method that worked.** Copied the whole Bonelab install to the Windows box
+(`D:\BONELAB`, 11 869 374 590 bytes / 8950 files, matching the container exactly),
+ran it in session 1 through a scheduled task, and read
+`D:\BONELAB\MelonLoader\Latest.log`. First run on native Windows still chose
+`Unlit/Texture`, which disproved the simple "URP shader name" fix.
+
+**Enumerating the loaded shaders settled it.** `Resources.FindObjectsOfTypeAll<Shader>()`
+returns 52, and there is **no `Universal Render Pipeline/Lit` or `.../Unlit`**
+among them - only `Hidden/Universal Render Pipeline/*`, including
+`MaterialError` and `FallbackError`. URP substitutes `MaterialError` for a shader
+it cannot use, which renders nothing. That is the "correct mesh, correct atlas,
+enabled renderer, invisible" signature.
+
+**Fix.** Pick `SLZ/LitMAS/LitMAS Standard` - the shader Bonelab's own content uses
+- with `SLZ/Icon Billboard` and `Unlit/Texture` behind it. Log confirms
+`shader SLZ/LitMAS/LitMAS Standard, uv 0.000/0.000 .. 0.969/0.894`.
+
+**Also added:** a screen capture from session 1 to `D:\shot.png`, because the
+author cannot see a VR/flat screen from the container.
