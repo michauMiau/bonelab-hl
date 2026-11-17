@@ -13,11 +13,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "/home/truenas_admin/hl1-maploader/mod/HL1MapLoader.csproj",
+      "projectUniqueName": "/home/truenas_admin/hl1mod/mod/HL1MapLoader.csproj",
       "projectName": "HL1MapLoader",
-      "projectPath": "/home/truenas_admin/hl1-maploader/mod/HL1MapLoader.csproj",
+      "projectPath": "/home/truenas_admin/hl1mod/mod/HL1MapLoader.csproj",
       "packagesPath": "/root/.nuget/packages/",
-      "outputPath": "/home/truenas_admin/hl1-maploader/mod/obj/",
+      "outputPath": "/home/truenas_admin/hl1mod/mod/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "/root/.nuget/NuGet/NuGet.Config"
