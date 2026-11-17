@@ -1,0 +1,113 @@
+using HL1MapLoader.Bsp;
+using UnityEngine;
+
+namespace HL1MapLoader.Unity;
+
+public static class MapBuilder
+{
+    public const float UnitScale = 0.0254f;
+
+    public static GameObject Build(BspFile bsp, List<FaceMesh> meshes, BakedAtlas atlas, Transform parent)
+    {
+        var shader = Shader.Find("Unlit/Texture");
+        if (shader is null)
+            throw new InvalidOperationException("Unlit/Texture shader is not in this build");
+
+        var root = new GameObject("HL1Map");
+        root.transform.SetParent(parent, false);
+
+        foreach (var page in atlas.Pages)
+        {
+            var go = new GameObject("Atlas" + page.Size);
+            go.transform.SetParent(root.transform, false);
+            var mesh = BuildMesh(page, meshes);
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = new Material(shader)
+            {
+                mainTexture = CreateTexture(page),
+                name = "HL1Atlas" + page.Size,
+            };
+            var col = go.AddComponent<MeshCollider>();
+            col.sharedMesh = mesh;
+        }
+        return root;
+    }
+
+    static Texture2D CreateTexture(Page page)
+    {
+        var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGB24, true)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+            name = "HL1Atlas" + page.Size,
+        };
+        var pixels = new Color32[page.Size * page.Size];
+        for (var i = 0; i < pixels.Length; i++)
+            pixels[i] = new Color32(page.Pixels[i * 3], page.Pixels[i * 3 + 1], page.Pixels[i * 3 + 2], byte.MaxValue);
+        tex.SetPixels32(pixels);
+        tex.Apply(false, false);
+        return tex;
+    }
+
+    static Mesh BuildMesh(Page page, List<FaceMesh> meshes)
+    {
+        var verts = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector3>();
+        var uvs = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector2>();
+        var normals = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector3>();
+        var tris = new Il2CppSystem.Collections.Generic.List<int>();
+
+        foreach (var r in page.Rects)
+        {
+            var m = meshes[r.MeshIndex];
+            var n = m.Positions.Length;
+            if (n < 3) continue;
+            var baseIndex = verts.Count;
+            var normal = ToUnityDir(m.PlaneNormal);
+            var flip = NeedsFlip(m);
+            for (var i = 0; i < n; i++)
+            {
+                verts.Add(ToUnityPoint(m.Positions[i]));
+                uvs.Add(new UnityEngine.Vector2((r.X + (m.S[i] - r.TexX)) / page.Size, (r.Y + (m.T[i] - r.TexY)) / page.Size));
+                normals.Add(normal);
+            }
+            for (var i = 1; i + 1 < n; i++)
+            {
+                if (flip) { tris.Add(baseIndex); tris.Add(baseIndex + i + 1); tris.Add(baseIndex + i); }
+                else { tris.Add(baseIndex); tris.Add(baseIndex + i); tris.Add(baseIndex + i + 1); }
+            }
+        }
+
+        var mesh = new Mesh { name = "HL1Page" + page.Size };
+        mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
+        mesh.SetNormals(normals);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    static bool NeedsFlip(FaceMesh m)
+    {
+        var p = m.Positions;
+        var nx = 0f; var ny = 0f; var nz = 0f;
+        for (var i = 0; i < p.Length; i++)
+        {
+            var j = (i + 1) % p.Length;
+            nx += (p[i].Y - p[j].Y) * (p[i].Z + p[j].Z);
+            ny += (p[i].Z - p[j].Z) * (p[i].X + p[j].X);
+            nz += (p[i].X - p[j].X) * (p[i].Y + p[j].Y);
+        }
+        return nx * m.PlaneNormal.X + ny * m.PlaneNormal.Y + nz * m.PlaneNormal.Z < 0f;
+    }
+
+    public static UnityEngine.Vector3 ToUnityPoint(Bsp.BspVector3 p) => new(p.X * UnitScale, p.Z * UnitScale, -p.Y * UnitScale);
+
+    public static UnityEngine.Vector3 ToUnityDir(Bsp.BspVector3 d)
+    {
+        var v = new UnityEngine.Vector3(d.X, d.Z, -d.Y);
+        var len = UnityEngine.Vector3.Magnitude(v);
+        return len < 1e-9f ? UnityEngine.Vector3.up : v / len;
+    }
+}

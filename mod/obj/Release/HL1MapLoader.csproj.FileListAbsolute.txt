@@ -1,0 +1,3 @@
+/home/truenas_admin/hl1-maploader/mod/obj/Release/HL1MapLoader.csproj.AssemblyReference.cache
+/home/truenas_admin/hl1-maploader/mod/obj/Release/HL1MapLoader.GeneratedMSBuildEditorConfig.editorconfig
+/home/truenas_admin/hl1-maploader/mod/obj/Release/HL1MapLoader.csproj.CoreCompileInputs.cache

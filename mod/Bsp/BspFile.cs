@@ -33,7 +33,7 @@ public sealed class BspFile
     public readonly (int Ofs, int Len)[] Lumps = new (int, int)[HeaderLumps];
 
     public List<Plane> Planes = new();
-    public List<Vector3> Vertexes = new();
+    public List<BspVector3> Vertexes = new();
     public List<Edge> Edges = new();
     public List<int> Surfedges = new();
     public List<TexInfo> Texinfo = new();
@@ -100,7 +100,7 @@ public sealed class BspFile
         for (var o = 0; o + 20 <= raw.Length; o += 20)
         {
             Planes.Add(new Plane(
-                new Vector3(F32(raw, o), F32(raw, o + 4), F32(raw, o + 8)),
+                new BspVector3(F32(raw, o), F32(raw, o + 4), F32(raw, o + 8)),
                 F32(raw, o + 12),
                 BinaryPrimitives.ReadInt32LittleEndian(raw.Slice(o + 16, 4))));
         }
@@ -110,7 +110,7 @@ public sealed class BspFile
     {
         var raw = Lump(LumpVertexes);
         for (var o = 0; o + 12 <= raw.Length; o += 12)
-            Vertexes.Add(new Vector3(F32(raw, o), F32(raw, o + 4), F32(raw, o + 8)));
+            Vertexes.Add(new BspVector3(F32(raw, o), F32(raw, o + 4), F32(raw, o + 8)));
     }
 
     void ParseEdges()
@@ -175,9 +175,9 @@ public sealed class BspFile
             for (var i = 0; i < 4; i++)
                 headnode[i] = BinaryPrimitives.ReadInt32LittleEndian(raw.Slice(o + 36 + i * 4, 4));
             Models.Add(new Model(
-                new Vector3(f[0], f[1], f[2]),
-                new Vector3(f[3], f[4], f[5]),
-                new Vector3(f[6], f[7], f[8]),
+                new BspVector3(f[0], f[1], f[2]),
+                new BspVector3(f[3], f[4], f[5]),
+                new BspVector3(f[6], f[7], f[8]),
                 headnode,
                 BinaryPrimitives.ReadInt32LittleEndian(raw.Slice(o + 52, 4)),
                 BinaryPrimitives.ReadInt32LittleEndian(raw.Slice(o + 56, 4)),
@@ -282,7 +282,7 @@ public sealed class BspFile
                     float.TryParse(parts[0], out var x) &&
                     float.TryParse(parts[1], out var y) &&
                     float.TryParse(parts[2], out var z))
-                    e.Origin = new Vector3(x, y, z);
+                    e.Origin = new BspVector3(x, y, z);
             }
         }
     }
@@ -325,8 +325,8 @@ public sealed class BspFile
         BinaryPrimitives.ReadSingleLittleEndian(s.Slice(o, 4));
 }
 
-public readonly record struct Vector3(float X, float Y, float Z);
-public readonly record struct Plane(Vector3 Normal, float Dist, int Type);
+public readonly record struct BspVector3(float X, float Y, float Z);
+public readonly record struct Plane(BspVector3 Normal, float Dist, int Type);
 public readonly record struct Edge(ushort A, ushort B);
 
 public sealed class TexInfo
@@ -374,10 +374,10 @@ public sealed class Face
 
 public sealed class Model
 {
-    public readonly Vector3 Mins, Maxs, Origin;
+    public readonly BspVector3 Mins, Maxs, Origin;
     public readonly int[] Headnode;
     public readonly int Visleafs, Firstface, Numfaces;
-    public Model(Vector3 mins, Vector3 maxs, Vector3 origin, int[] headnode, int visleafs, int firstface, int numfaces)
+    public Model(BspVector3 mins, BspVector3 maxs, BspVector3 origin, int[] headnode, int visleafs, int firstface, int numfaces)
     {
         Mins = mins; Maxs = maxs; Origin = origin; Headnode = headnode;
         Visleafs = visleafs; Firstface = firstface; Numfaces = numfaces;
@@ -418,7 +418,7 @@ public sealed class Miptex
 public sealed class Entity
 {
     public Dictionary<string, string> Keys = new();
-    public Vector3? Origin;
+    public BspVector3? Origin;
 }
 
 public sealed class BspException : Exception

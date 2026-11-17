@@ -5,15 +5,16 @@ public sealed class FaceMesh
     public string Texture = "";
     public int TexWidth;
     public int TexHeight;
-    public Vector3[] Positions = Array.Empty<Vector3>();
-    public Vector2[] TexUv = Array.Empty<Vector2>();
-    public Vector2[] LmUv = Array.Empty<Vector2>();
+    public BspVector3[] Positions = Array.Empty<BspVector3>();
+    public BspVector2[] TexUv = Array.Empty<BspVector2>();
+    public BspVector2[] LmUv = Array.Empty<BspVector2>();
     public int LmWidth;
     public int LmHeight;
     public byte[] LmSamples = Array.Empty<byte>();
     public bool Special;
     public int Lightofs;
     public int Numstyles = 1;
+    public BspVector3 PlaneNormal;
 
     internal float[] S = Array.Empty<float>();
     internal float[] T = Array.Empty<float>();
@@ -73,9 +74,9 @@ public static class MeshBuilder
                 t[i] = v.X * tAxis[0] + v.Y * tAxis[1] + v.Z * tAxis[2] + ti.Vecs[7];
             }
 
-            var positions = new Vector3[idx.Count];
+            var positions = new BspVector3[idx.Count];
             for (var i = 0; i < idx.Count; i++)
-                positions[i] = new Vector3(pts[i][0], pts[i][1], pts[i][2]);
+                positions[i] = new BspVector3(pts[i][0], pts[i][1], pts[i][2]);
 
             var special = (ti.Flags & BspFile.TexSpecial) != 0;
             int lmW = 0, lmH = 0;
@@ -93,6 +94,9 @@ public static class MeshBuilder
                 Special = special,
                 Lightofs = face.Lightofs,
                 Numstyles = Math.Max(1, face.Numstyles),
+                PlaneNormal = face.Planenum >= 0 && face.Planenum < bsp.Planes.Count
+                    ? bsp.Planes[face.Planenum].Normal
+                    : new BspVector3(0f, 0f, 1f),
                 S = s,
                 T = t,
                 LmOriginS = lmOriginS,
@@ -127,11 +131,11 @@ public static class MeshBuilder
         return outList;
     }
 
-    static Vector2[] BuildUv(int n, float[] s, float[] t, float w, float h)
+    static BspVector2[] BuildUv(int n, float[] s, float[] t, float w, float h)
     {
-        var uv = new Vector2[n];
+        var uv = new BspVector2[n];
         for (var i = 0; i < n; i++)
-            uv[i] = new Vector2(s[i] / w, t[i] / h);
+            uv[i] = new BspVector2(s[i] / w, t[i] / h);
         return uv;
     }
 
@@ -151,9 +155,9 @@ public static class MeshBuilder
         mesh.LmOriginS = os;
         mesh.LmOriginT = ot;
         var n = mesh.Positions.Length;
-        var uv = new Vector2[n];
+        var uv = new BspVector2[n];
         for (var i = 0; i < n; i++)
-            uv[i] = new Vector2(
+            uv[i] = new BspVector2(
                 (mesh.S[i] / 16f - os + 0.5f) / w,
                 (mesh.T[i] / 16f - ot + 0.5f) / h);
         mesh.LmUv = uv;
@@ -232,4 +236,4 @@ public static class MeshBuilder
     }
 }
 
-public readonly record struct Vector2(float X, float Y);
+public readonly record struct BspVector2(float X, float Y);
