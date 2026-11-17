@@ -32,9 +32,49 @@ public static class MapBuilder
             var col = go.AddComponent<MeshCollider>();
             col.sharedMesh = mesh;
             if (page == atlas.Pages[0])
+            {
                 LogPageStats(page, log);
+                log?.Invoke($"shader {shader.name ?? "NULL"}, uv {UvRange(mesh)}");
+                if (DumpAtlas)
+                    DumpPage(page, 0);
+            }
         }
         return root;
+    }
+
+    public static bool DumpAtlas;
+    public static string DumpDir = "";
+
+    public static string UvRange(Mesh mesh)
+    {
+        var uv = mesh.uv;
+        if (uv.Length == 0)
+            return "empty";
+        var min = new Vector2(float.MaxValue, float.MaxValue);
+        var max = new Vector2(float.MinValue, float.MinValue);
+        foreach (var v in uv)
+        {
+            min = Vector2.Min(min, v);
+            max = Vector2.Max(max, v);
+        }
+        return $"{min.x:0.000}/{min.y:0.000} .. {max.x:0.000}/{max.y:0.000}";
+    }
+
+    static void DumpPage(Page page, int index)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(DumpDir);
+            var tex = CreateTexture(page);
+            var png = global::UnityEngine.ImageConversion.EncodeToPNG(tex);
+            var path = System.IO.Path.Combine(DumpDir, "page_" + index + ".png");
+            System.IO.File.WriteAllBytes(path, png);
+            UnityEngine.Object.Destroy(tex);
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogError("HL1MapLoader: atlas dump failed: " + e);
+        }
     }
 
     public static void LogPageStats(Page page, System.Action<string> log)
@@ -48,7 +88,7 @@ public static class MapBuilder
 
     static Texture2D CreateTexture(Page page)
     {
-        var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGBA32, true)
+        var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGBA32, false)
         {
             wrapMode = TextureWrapMode.Clamp,
             filterMode = FilterMode.Bilinear,

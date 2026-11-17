@@ -40,6 +40,8 @@ public class Entry : MelonMod
             cfgPath = Path.Combine(root, "config.txt");
         _config ??= Config.Load(cfgPath, LoggerInstance.Msg);
         MapBuilder.UnitScale = _config.Scale;
+        MapBuilder.DumpAtlas = _config.DumpAtlas;
+        MapBuilder.DumpDir = Path.Combine(root, "atlas");
 
         var valve = _config.GameDir.Length > 0 ? Combine(_config.GameDir, "valve") : root;
         if (_config.GameDir.Length == 0 || !Directory.Exists(valve))

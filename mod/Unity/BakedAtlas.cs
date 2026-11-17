@@ -88,7 +88,7 @@ public static class BakedAtlasBuilder
             }
             var mesh = meshes[meshIndex];
             BakeInto(page, mesh, textures[mesh.Texture], rx, ry, x0, y0, w, h);
-            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h });
+            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx, TexY = ry });
             atlas.PixelCount += (long)w * h;
             x0 += w;
             rowH = Math.Max(rowH, h);

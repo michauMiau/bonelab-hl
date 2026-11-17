@@ -327,3 +327,31 @@ loaded 10482 faces, 10446 static + 36 moving, 10482 meshes, 26395 triangles,
 **Cost, stated.** 63 pages of 1024x1024 RGBA is about 264 MB of texture memory
 for one map, and the bake took 4.2 s. A map this size wants smaller pages or a
 texture budget; neither is implemented.
+
+## Phase 8 - the UV shift, or why nothing had textures
+
+**Symptom.** Every run reported a correct bake (`page mean 37`, `0 faces had no
+texture`) and a correct load, while the player saw invisible colliders in a
+void. No error anywhere.
+
+**Cause.** `PageRect` was created as
+`{ MeshIndex, X, Y, Width, Height }` and `TexX`/`TexY` were **never assigned**, so
+they were 0. `BuildMesh` computes
+`u = (r.X + (m.S[i] - r.TexX)) / page.Size`, and the rect's texture origin is
+`floor(Min S)` - which is often negative or large, because GoldSrc wraps UVs.
+Dropping it shifted every coordinate: the mesh's UV range came out as
+**-1.579/-0.891 .. 2.132/1.080**. With `Clamp` the surface then sampled edge
+texels everywhere, so the atlas never showed.
+
+**Fix.** One line: `TexX = rx, TexY = ry` on the rect. UV range is now
+`0.000/0.000 .. 0.969/0.894`.
+
+**Verified.** The atlas is dumped to `UserData/HL1MapLoader/atlas/page_0.png`
+when `dump_atlas = true`, and read back: it is recognisable Half-Life material
+- grates, panelled walls, diamond plate. Also changed: the atlas texture is
+created **without a mip chain** (`Texture2D(..., mipChain: false)`) and the
+shader name plus the mesh UV range are logged, so this class of failure is
+visible in the log instead of silent.
+
+**Not a separate bug.** The WAD texture resolution from Phase 7 was real and is
+still needed; this was a second, independent defect on top of it.
