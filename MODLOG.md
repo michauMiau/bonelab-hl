@@ -257,3 +257,33 @@ scene load, guarded so a menu failure cannot break the map load.
 `HL1MapLoader.Unity` namespace resolves to the wrong type and the build fails
 with `'Page' does not contain a definition for 'Root'`. It has to be
 `BoneLib.BoneMenu.Page.Root`. `Root` is a public getter with a private setter.
+
+## Phase 6 - Valve layout, miptex indices, real-run fixes
+
+**The real run said three things.** `10482 faces` became `1251 meshes` (9231
+dropped); the map was built twice, once in a loading scene and again after the
+scene change; and `waiting for the player rig` printed every frame, ~1000 lines.
+
+**Bug found by reading the parser.** `ParseMiptexes` did `continue` on any entry
+whose offset, size or palette looked wrong, so those entries were *missing from
+the list* while `texinfo.miptex` still indexed them - every texture after the
+first bad entry was shifted. c1a0 has no bad entries, which is why the harness
+never caught it; a map with one does loses most of its faces. Invalid entries are
+now placeholders, so indices stay aligned, and both the declared and the
+placeholder counts are exposed.
+
+**Also fixed.** `Texture2D` was `RGB24` while it was filled with
+`SetPixels32(Color32[])`, a format mismatch - now `RGBA32`. The rig wait logs
+once. The BoneMenu page was added twice (once by `createLink`, once by the
+explicit `CreatePageLink`). Scene names are logged, and `*loading*` scenes are
+skipped. Every reason a face is dropped is counted:
+`faces built N, dropped: model range X, texinfo Y, miptex Z, degenerate W`.
+
+**Valve layout.** `config.txt` takes `game_dir`, the Half-Life install root (the
+directory containing `valve`). Maps come from `<game_dir>/valve/maps`, WADs from
+`<game_dir>/valve`. Without it the old `UserData/HL1MapLoader` layout is used.
+`/`-separated paths are also tried as `Z:\...`, because the game is Windows.
+
+**WAD3 reader.** `mod/Bsp/Wad3.cs`, ported from `hl1bsp/wad3.py`, with the
+miptex header, mip chain and palette. Loads each `*.wad` and logs its texture
+count; verified against a synthetic two-texture WAD.

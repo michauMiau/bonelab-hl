@@ -9,6 +9,7 @@ public sealed class Config
     public float Scale = 0.0254f;
     public bool Teleport = true;
     public bool VerboseRig = false;
+    public string GameDir = "";
 
     public static Config Load(string path, System.Action<string> log)
     {
@@ -34,6 +35,7 @@ public sealed class Config
                 case "load_map": cfg.LoadMap = val; break;
                 case "scale": if (float.TryParse(val, out var s) && s > 0f) cfg.Scale = s; break;
                 case "teleport": cfg.Teleport = val != "0" && val.ToLowerInvariant() != "false"; break;
+                case "game_dir": cfg.GameDir = val.Trim(); break;
                 case "verbose_rig": cfg.VerboseRig = val == "1" || val.ToLowerInvariant() == "true"; break;
                 default: log("config: unknown key " + key); break;
             }

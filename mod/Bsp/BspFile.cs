@@ -185,20 +185,36 @@ public sealed class BspFile
         }
     }
 
+    public int DeclaredMiptexCount;
+    public int PlaceholderMiptexCount;
+
+    void PlaceholderMiptex()
+    {
+        PlaceholderMiptexCount++;
+        Miptexes.Add(new Miptex("", 0, 0, Array.Empty<byte>(), Array.Empty<byte>()));
+    }
+
     void ParseMiptexes()
     {
         var raw = Lump(LumpTextures);
         if (raw.Length < 4)
             return;
         var count = BinaryPrimitives.ReadInt32LittleEndian(raw.Slice(0, 4));
+        DeclaredMiptexCount = count;
         for (var i = 0; i < count; i++)
         {
             var offAt = 4 + i * 4;
             if (offAt + 4 > raw.Length)
-                break;
+            {
+                PlaceholderMiptex();
+                continue;
+            }
             var baseOffset = BinaryPrimitives.ReadInt32LittleEndian(raw.Slice(offAt, 4));
             if (baseOffset < 0 || baseOffset + 24 > raw.Length)
+            {
+                PlaceholderMiptex();
                 continue;
+            }
             var nameBytes = raw.Slice(baseOffset, 16);
             var z = nameBytes.IndexOf((byte)0);
             var name = Encoding.Latin1.GetString(nameBytes.Slice(0, z < 0 ? 16 : z));
@@ -208,7 +224,10 @@ public sealed class BspFile
             for (var m = 0; m < 4; m++)
                 mips[m] = BinaryPrimitives.ReadUInt32LittleEndian(raw.Slice(baseOffset + 24 + m * 4, 4));
             if (mips[0] < 0 || baseOffset + mips[0] + (long)w * h > raw.Length)
+            {
+                PlaceholderMiptex();
                 continue;
+            }
             var p0 = baseOffset + (int)mips[0];
             var indices = raw.Slice(p0, (int)(w * h)).ToArray();
             var palOff = p0 + MipChainSize((int)w, (int)h);

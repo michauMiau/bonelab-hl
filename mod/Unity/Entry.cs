@@ -22,6 +22,7 @@ public class Entry : MelonMod
     IoGraph _graph;
     Dictionary<string, List<MovingEntity>> _moving;
     Config _config;
+    string _wadDir;
 
     public override void OnInitializeMelon()
     {
@@ -32,9 +33,21 @@ public class Entry : MelonMod
     {
         LoggerInstance.Msg("scene " + sceneName);
         var root = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader");
-        _mapDir = Path.Combine(root, "maps");
         _config ??= Config.Load(Path.Combine(root, "config.txt"), LoggerInstance.Msg);
         MapBuilder.UnitScale = _config.Scale;
+
+        var valve = _config.GameDir.Length > 0 ? Combine(_config.GameDir, "valve") : root;
+        if (_config.GameDir.Length == 0 || !Directory.Exists(valve))
+            valve = root;
+        if (_config.GameDir.Length > 0)
+            LoggerInstance.Msg($"game_dir resolved to {valve}");
+        _wadDir = valve;
+        _mapDir = Directory.Exists(Path.Combine(valve, "maps"))
+            ? Path.Combine(valve, "maps")
+            : valve;
+        LoggerInstance.Msg($"layout: maps in {_mapDir}, wads in {_wadDir}");
+        LoadWads();
+
         if (!Directory.Exists(_mapDir))
             return;
         LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg);
@@ -113,6 +126,42 @@ public class Entry : MelonMod
             if (t.Classname == "trigger_changelevel" && t.Map.Length > 0)
                 LoadNamedMap(t.Map);
         }
+    }
+
+    static string Combine(string a, string b)
+    {
+        foreach (var cand in Candidates(a))
+            if (Directory.Exists(Path.Combine(cand, b)))
+                return Path.Combine(cand, b);
+        return Path.Combine(a, b);
+    }
+
+    static IEnumerable<string> Candidates(string path)
+    {
+        yield return path;
+        yield return path.Replace('/', '\\');
+        if (path.StartsWith("/", System.StringComparison.Ordinal))
+            yield return "Z:\\" + path.Substring(1).Replace('/', '\\');
+    }
+
+    void LoadWads()
+    {
+        var merged = new Dictionary<string, HL1MapLoader.Bsp.Miptex>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in Directory.GetFiles(_wadDir, "*.wad"))
+        {
+            try
+            {
+                var wad = HL1MapLoader.Bsp.Wad3.LoadPath(path);
+                foreach (var kv in wad.Textures)
+                    merged[kv.Key] = kv.Value;
+                LoggerInstance.Msg($"wad {Path.GetFileName(path)}: {wad.Textures.Count} textures");
+            }
+            catch (System.Exception e)
+            {
+                LoggerInstance.Warning("wad " + Path.GetFileName(path) + " skipped: " + e.Message);
+            }
+        }
+        LoggerInstance.Msg($"wads: {merged.Count} textures available by name");
     }
 
     void AnimateMoving()
