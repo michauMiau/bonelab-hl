@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using HL1MapLoader.Bsp;
 using HL1MapLoader.Unity;
+using BoneLib;
 using MelonLoader;
 using UnityEngine;
 
@@ -13,6 +14,8 @@ namespace HL1MapLoader;
 public class Entry : MelonMod
 {
     GameObject _map;
+    BspFile _bsp;
+    bool _placed;
 
     public override void OnInitializeMelon()
     {
@@ -45,6 +48,7 @@ public class Entry : MelonMod
         LoggerInstance.Msg("loading HL1 map " + path);
         var bsp = BspFile.Load(path);
         bsp.Parse();
+        _bsp = bsp;
         var meshes = Bsp.MeshBuilder.BuildAll(bsp);
         var atlas = Unity.BakedAtlasBuilder.Build(bsp, meshes);
         _map = Unity.MapBuilder.Build(bsp, meshes, atlas, null);
@@ -67,5 +71,13 @@ public class Entry : MelonMod
         LoggerInstance.Msg(
             $"loaded {bsp.Faces.Count} faces, {meshes.Count} meshes, {tris} triangles, {verts} vertices, " +
             $"{atlas.Pages.Count} atlas pages, {atlas.PixelCount} px, bounds {bounds.size}, {sw.ElapsedMilliseconds} ms");
+    }
+
+    public override void OnLateUpdate()
+    {
+        if (_map is null || _placed || _bsp is null)
+            return;
+        _placed = true;
+        EntityPlacer.Apply(_bsp, LoggerInstance.Msg);
     }
 }

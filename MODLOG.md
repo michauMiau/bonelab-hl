@@ -44,3 +44,34 @@ loaded 3695 faces, 3695 meshes, 9855 triangles, 17245 vertices,
 **Not done yet.** Entity mapping (`func_button`, `func_ladder`,
 `trigger_changelevel`) and the GoldSrc I/O graph (`target`/`targetname`,
 `multi_manager`), which has no BONELAB equivalent.
+
+## Phase 3 - entities
+
+**Built.** `mod/Unity/EntityPlacer.cs` classifies every entity by `classname`,
+reports the counts, places `info_player_start` (axis conversion plus the HL1
+yaw to a Unity rotation, then `Player.RigManager.TeleportEvent`) and reads
+`trigger_changelevel` for the target map. Runs on the first `OnLateUpdate`
+after the map is built.
+
+**Verified in the game** on c1a0.bsp:
+
+```
+entities: 252 total, 32 classnames
+info_player_start at unity (12.29, -5.18, -8.08) yaw 180
+trigger_changelevel map=c0a0e
+trigger_changelevel map=c1a0d
+```
+
+- 484 * 0.0254 = 12.29 and -204 * 0.0254 = -5.18, so the origin conversion is
+  right; the class counts match an independent Python pass over the same BSP.
+- `RigManager` is still null when the loader runs, so the teleport is recorded
+  but not applied. The game dies before the player rig exists, which is
+  expected without a GPU; on a real machine the rig is there.
+- `trigger_changelevel` carries `map=c0a0e` and `map=c1a0d` in c1a0.
+
+**Gap, deliberately.** Behaviour for `func_door`, `func_button`,
+`func_breakable`, `func_door_rotating`, `func_pushable`, `multi_manager` and
+the `scripted_*`/`monster_*` entities is not implemented: it needs the GoldSrc
+I/O graph (`target`/`targetname`), which has no BONELAB equivalent. That is the
+next phase. `func_ladder` does not appear in c1a0, so the ladder path is
+untested.
