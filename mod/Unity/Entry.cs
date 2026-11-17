@@ -34,6 +34,7 @@ public class Entry : MelonMod
         _mapDir = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader", "maps");
         if (!Directory.Exists(_mapDir))
             return;
+        LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg);
         var bsp = Directory.GetFiles(_mapDir, "*.bsp").OrderBy(x => x).FirstOrDefault();
         if (bsp is null)
             return;

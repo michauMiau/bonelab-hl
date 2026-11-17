@@ -242,3 +242,18 @@ using the same `T` as the sliding doors, with `distance` from the entity
 
 **Still open.** Buttons have no physical press, and `func_plat` /
 `func_rotating` have no instance in c1a0 to check against.
+
+## Phase 5 - level menu
+
+**Built.** `mod/Unity/LevelMenu.cs` lists every `*.bsp` in
+`UserData/HL1MapLoader/maps` as a `BoneMenu` page named `HL1 Maps`, one
+`FunctionElement` per map, each calling back into `Entry.LoadMap`. Built on
+scene load, guarded so a menu failure cannot break the map load.
+
+**Verified:** `BoneMenu: 1 maps listed under "HL1 Maps"`, no errors.
+
+**Trap worth recording.** `Page.Root` collides with the mod's own
+`HL1MapLoader.Unity.Page` (an atlas page), so `Page` inside the
+`HL1MapLoader.Unity` namespace resolves to the wrong type and the build fails
+with `'Page' does not contain a definition for 'Root'`. It has to be
+`BoneLib.BoneMenu.Page.Root`. `Root` is a public getter with a private setter.

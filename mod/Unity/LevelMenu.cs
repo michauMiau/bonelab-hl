@@ -1,0 +1,44 @@
+using BoneLib.BoneMenu;
+using UnityEngine;
+
+namespace HL1MapLoader.Unity;
+
+public static class LevelMenu
+{
+    const string PageName = "HL1 Maps";
+    static bool _built;
+
+    public static void Build(string mapDir, System.Action<string> load, System.Action<string> log)
+    {
+        if (_built)
+            return;
+        try
+        {
+            var maps = System.IO.Directory.GetFiles(mapDir, "*.bsp");
+            System.Array.Sort(maps);
+            if (maps.Length == 0)
+                return;
+
+            var root = BoneLib.BoneMenu.Page.Root;
+            if (root is null)
+            {
+                log("BoneMenu root not ready, level menu skipped");
+                return;
+            }
+
+            var page = root.CreatePage(PageName, new Color(1f, 0.62f, 0.16f), maps.Length + 1, true);
+            foreach (var path in maps)
+            {
+                var label = System.IO.Path.GetFileNameWithoutExtension(path);
+                page.CreateFunction(label, Color.white, () => load(path));
+            }
+            root.Add(root.CreatePageLink(page));
+            _built = true;
+            log($"BoneMenu: {maps.Length} maps listed under \"{PageName}\"");
+        }
+        catch (System.Exception e)
+        {
+            log("BoneMenu level list failed: " + e.Message);
+        }
+    }
+}
