@@ -83,6 +83,7 @@ public class Entry : MelonMod
     {
         _dispatcher?.Run();
         AnimateMoving();
+        EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
         if (_triggers.Count == 0)
             return;
         var head = Player.Head;
@@ -116,7 +117,10 @@ public class Entry : MelonMod
                 if (Mathf.Abs(me.T - target) < 1e-4f)
                     continue;
                 me.T = Mathf.MoveTowards(me.T, target, me.Speed * Time.deltaTime / Mathf.Max(me.Travel, 1e-3f));
-                me.Go.transform.localPosition = me.MoveDir * (me.Travel * me.T);
+                if (me.Rotates)
+                    me.Go.transform.localRotation = Quaternion.Slerp(Quaternion.identity, Quaternion.Euler(0f, me.Rotation, 0f), me.T);
+                else
+                    me.Go.transform.localPosition = me.MoveDir * (me.Travel * me.T);
             }
         }
     }

@@ -13,6 +13,8 @@ public sealed class MovingEntity
     public float Speed;
     public bool Open;
     public float T;
+    public bool Rotates;
+    public float Rotation;
 }
 
 public static class MovingEntityBuilder
@@ -71,6 +73,7 @@ public static class MovingEntityBuilder
 
             var size = mf.sharedMesh.bounds.size;
             var dir = ParseVector(e.Keys, "movedir") ?? Vector3.up;
+            var distance = e.Keys.TryGetValue("distance", out var d) && float.TryParse(d, out var dg) ? dg : 90f;
             var me = new MovingEntity
             {
                 Go = go,
@@ -79,6 +82,8 @@ public static class MovingEntityBuilder
                 MoveDir = dir.normalized,
                 Travel = Vector3.Dot(size, dir.normalized),
                 Speed = e.Keys.TryGetValue("speed", out var s) && float.TryParse(s, out var sp) ? sp : 100f,
+                Rotates = cn == "func_door_rotating",
+                Rotation = 180f - distance,
             };
             if (me.Travel < 1e-3f)
                 me.Travel = 1f;

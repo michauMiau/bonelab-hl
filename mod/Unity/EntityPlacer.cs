@@ -25,6 +25,36 @@ public static class EntityPlacer
         LogGraph(bsp, log);
     }
 
+    public static (Vector3 pos, Quaternion rot)? PendingSpawn { get; private set; }
+
+    public static void ClearPendingSpawn() => PendingSpawn = null;
+
+    public static void TryApplySpawn(System.Action<string> log)
+    {
+        var pending = PendingSpawn;
+        if (pending is null)
+            return;
+        try
+        {
+            if (Player.Head is null)
+            {
+                log("waiting for the player rig before applying the spawn");
+                return;
+            }
+            var go = new GameObject("HL1PlayerStart");
+            go.transform.position = pending.Value.pos;
+            go.transform.rotation = pending.Value.rot;
+            Player.RigManager?.TeleportEvent(go.transform);
+            log("player teleported to the spawn point");
+            PendingSpawn = null;
+        }
+        catch (System.Exception ex)
+        {
+            log("teleport failed: " + ex.Message);
+            PendingSpawn = null;
+        }
+    }
+
     static void PlacePlayerStart(BspFile bsp, System.Action<string> log)
     {
         foreach (var e in bsp.Entities)
@@ -37,25 +67,11 @@ public static class EntityPlacer
                 return;
             }
             var yaw = e.Keys.TryGetValue("angle", out var a) && float.TryParse(a, out var y) ? y : 0f;
-            var go = new GameObject("HL1PlayerStart");
-            go.transform.position = MapBuilder.ToUnityPoint(o);
-            go.transform.rotation = Quaternion.Euler(0f, 180f - yaw, 0f);
-            log($"info_player_start at unity {go.transform.position} yaw {yaw}");
-            try
-            {
-                var rig = Player.RigManager;
-                if (rig is null)
-                    log("RigManager not ready, spawn point recorded only");
-                else
-                {
-                    rig.TeleportEvent(go.transform);
-                    log("player teleported to the spawn point");
-                }
-            }
-            catch (System.Exception ex)
-            {
-                log("teleport failed: " + ex.Message);
-            }
+            var pos = MapBuilder.ToUnityPoint(o);
+            var rot = Quaternion.Euler(0f, 180f - yaw, 0f);
+            log($"info_player_start at unity {pos} yaw {yaw}");
+            PendingSpawn = (pos, rot);
+            TryApplySpawn(log);
             return;
         }
         log("no info_player_start in this map");

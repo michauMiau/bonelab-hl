@@ -225,3 +225,20 @@ list, and the dispatcher toggles every brush with that name.
 **Still open.** `func_door_rotating` currently slides like a door instead of
 rotating, and the buttons have no physical press. `func_plat` and `func_rotating`
 have no HL1 map instance in c1a0 to check against.
+
+## Phase 4d - spawn retry and rotating doors
+
+**Spawn.** The teleport was applied once, at a moment when `RigManager` and
+`Player.Head` do not exist yet, so it never landed. `info_player_start` now
+stores a pending spawn and `Entry.OnUpdate` retries `TryApplySpawn` every frame
+until the rig exists. Headless it still logs
+`waiting for the player rig before applying the spawn`, which is the expected
+path; on a real machine the rig is there.
+
+**Rotating doors.** `func_door_rotating` was sliding like a door. It now lerps
+`localRotation` between identity and `Quaternion.Euler(0, 180 - distance, 0)`
+using the same `T` as the sliding doors, with `distance` from the entity
+(default 90). Verified on c1a0: `door doorwheels x4 -> open` with no errors.
+
+**Still open.** Buttons have no physical press, and `func_plat` /
+`func_rotating` have no instance in c1a0 to check against.
