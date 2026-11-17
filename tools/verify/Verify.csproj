@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>Verify</AssemblyName>
+    <RootNamespace>Verify</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../mod/Bsp/BspFile.cs" />
+    <Compile Include="../../mod/Bsp/Meshes.cs" />
+    <Compile Include="../../mod/Bsp/LightmapAtlas.cs" />
+  </ItemGroup>
+
+</Project>
