@@ -93,10 +93,8 @@ public static class BakedAtlasBuilder
                 rowH = 0;
             }
             var mesh = meshes[meshIndex];
-            var padX = x0 > 0 ? 1 : 0;
-            var padY = y0 > 0 ? 1 : 0;
-            BakeInto(page, mesh, textures[mesh.Texture], rx - padX, ry - padY, x0 - padX, y0 - padY, w - 2 * padX + 2, h - 2 * padY + 2);
-            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0 - padX, Y = y0 - padY, Width = w - 2 * padX + 2, Height = h - 2 * padY + 2, TexX = rx - padX, TexY = ry - padY });
+            BakeInto(page, mesh, textures[mesh.Texture], rx - 1, ry - 1, x0, y0, w, h);
+            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx - 1, TexY = ry - 1 });
             atlas.PixelCount += (long)w * h;
             x0 += w;
             rowH = Math.Max(rowH, h);
