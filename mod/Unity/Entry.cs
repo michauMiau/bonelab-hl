@@ -58,6 +58,7 @@ public class Entry : MelonMod
         _config ??= Config.Load(cfgPath, LoggerInstance.Msg);
         MapBuilder.UnitScale = _config.Scale;
         MapBuilder.DumpAtlas = _config.DumpAtlas;
+        MapBuilder.NoCull = _config.NoCull;
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");

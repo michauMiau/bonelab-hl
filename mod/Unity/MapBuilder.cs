@@ -74,6 +74,7 @@ public static class MapBuilder
     }
 
     public static bool DumpAtlas;
+    public static bool NoCull;
     public static string DumpDir = "";
 
     public static string UvRange(Mesh mesh)
@@ -166,7 +167,10 @@ public static class MapBuilder
         mesh.SetUVs(0, uvs);
         mesh.SetNormals(normals);
         mesh.SetTriangles(tris, 0);
-        mesh.RecalculateBounds();
+        if (NoCull)
+            mesh.bounds = new Bounds(new Vector3(0f, 0f, 0f), new Vector3(100000f, 100000f, 100000f));
+        else
+            mesh.RecalculateBounds();
         return mesh;
     }
 

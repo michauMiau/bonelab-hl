@@ -12,6 +12,7 @@ public sealed class Config
     public string GameDir = "";
     public bool HideHub = false;
     public int PageSize = 1024;
+    public bool NoCull = false;
     public bool DumpAtlas = false;
     public float Gain = 1f;
     public float Gamma = 1f;
@@ -44,6 +45,7 @@ public sealed class Config
                 case "gain": if (float.TryParse(val, out var g) && g > 0f && g <= 8f) cfg.Gain = g;
                     break;
                 case "dump_atlas": cfg.DumpAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
+                case "no_cull": cfg.NoCull = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "page_size": if (int.TryParse(val, out var ps) && ps >= 128 && ps <= 4096) cfg.PageSize = ps; break;
                 case "hide_hub": cfg.HideHub = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "game_dir": cfg.GameDir = val.Trim(); break;
