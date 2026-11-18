@@ -179,7 +179,14 @@ public class Entry : MelonMod
         {
             _rebuilding = true;
             LoggerInstance.Msg("map is gone, rebuilding");
-            LoadMap(_lastMap);
+            try
+            {
+                LoadMap(_lastMap);
+            }
+            catch (System.Exception e)
+            {
+                LoggerInstance.Warning("rebuild failed: " + e);
+            }
             _rebuilding = false;
         }
         if (_map is null || _placed || _bsp is null)
