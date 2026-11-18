@@ -16,11 +16,16 @@ public static class SurfaceMapper
             log("AssetWarehouse not ready, no surface cards");
             return;
         }
+        var all = AssetWarehouse.Instance.GetDataCards();
+        log($"warehouse: ready={AssetWarehouse.ready} cards={all.Count} count={AssetWarehouse.Instance.DataCardCount()}");
         var n = 0;
-        foreach (var c in AssetWarehouse.Instance.GetDataCards())
+        foreach (var c in all)
         {
             if (c is not SurfaceDataCard)
+            {
+                log($"  card {c.GetType().Name} '{c.Title}'");
                 continue;
+            }
             log($"surface card: '{c.Title}' barcode {c.Barcode.ID}");
             n++;
         }
@@ -36,7 +41,7 @@ public static class SurfaceMapper
             return _cards;
         foreach (var c in AssetWarehouse.Instance.GetDataCards())
         {
-            if (c is SurfaceDataCard)
+            if (c.Title.Length > 0 && !_cards.ContainsKey(c.Title))
                 _cards[c.Title] = c.Barcode.ID;
         }
         return _cards;
@@ -51,7 +56,9 @@ public static class SurfaceMapper
         if (go.GetComponent<ImpactProperties>() != null)
             return;
         var ip = go.AddComponent<ImpactProperties>();
-        ip.SurfaceDataCard = new DataCardReference<SurfaceDataCard>(card);
+        var reference = new DataCardReference<SurfaceDataCard>(card);
+        ip.SurfaceDataCard = reference;
+        log($"surface '{texture}' -> card barcode {card} valid {reference.TryGetDataCard(out _)}");
     }
 
     static string Pick(string texture, System.Action<string> log)

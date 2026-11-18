@@ -116,7 +116,6 @@ public class Entry : MelonMod
 
         if (!Directory.Exists(_mapDir))
             return;
-        Unity.SurfaceMapper.LogAvailable(LoggerInstance.Msg);
         LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg, UnloadMap);
         if (!_config.AutoLoad)
             return;
@@ -138,8 +137,16 @@ public class Entry : MelonMod
         }
     }
 
+    int _surfaceProbe;
+
     public override void OnLateUpdate()
     {
+        if (_map != null && _surfaceProbe < 1200)
+        {
+            _surfaceProbe += 1;
+            if (_surfaceProbe == 900)
+                Unity.SurfaceMapper.LogAvailable(LoggerInstance.Msg);
+        }
         if (_map is null || _placed || _bsp is null)
             return;
         _placed = true;
