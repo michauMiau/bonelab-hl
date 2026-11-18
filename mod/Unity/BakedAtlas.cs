@@ -9,6 +9,7 @@ public sealed class PageRect
     public int Y;
     public int Width;
     public int Height;
+    public int Pad;
     public int TexX;
     public int TexY;
 }
@@ -76,6 +77,8 @@ public static class BakedAtlasBuilder
         foreach (var i in order)
         {
             var (meshIndex, rx, ry, w, h) = rects[i];
+            w += 2;
+            h += 2;
             if (x0 + w > pageSize)
             {
                 x0 = 0;
@@ -90,10 +93,8 @@ public static class BakedAtlasBuilder
                 rowH = 0;
             }
             var mesh = meshes[meshIndex];
-            BakeInto(page, mesh, textures[mesh.Texture], rx, ry, x0, y0, w, h);
-            if (DebugMarkers)
-                MarkRect(page, x0, y0, w, h);
-            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx, TexY = ry });
+            BakeInto(page, mesh, textures[mesh.Texture], rx - 1, ry - 1, x0 - 1, y0 - 1, w, h);
+            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0 - 1, Y = y0 - 1, Width = w, Height = h, TexX = rx - 1, TexY = ry - 1 });
             atlas.PixelCount += (long)w * h;
             x0 += w;
             rowH = Math.Max(rowH, h);

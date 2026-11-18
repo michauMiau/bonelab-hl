@@ -114,7 +114,7 @@ public static class MapBuilder
     }
     public static bool ApplySurfaces;
     public static bool FlipV;
-    public static bool FlipWinding = true;
+    public static bool FlipWinding;
     public static bool FlipU = true;
     public static string DumpDir = "";
 
