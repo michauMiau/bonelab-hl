@@ -215,10 +215,15 @@ public class Entry : MelonMod
             camMask = cam2.cullingMask;
             break;
         }
+        for (var i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+        {
+            var sc = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+            LoggerInstance.Msg($"scene[{i}] name='{sc.name}' path='{sc.path}' loaded={sc.isLoaded} roots={sc.rootCount}");
+        }
         foreach (var cam2 in UnityEngine.Camera.allCameras)
             LoggerInstance.Msg(
-                $"camera '{cam2.name}' scene '{cam2.scene.name}' mask {cam2.cullingMask} " +
-                $"({System.Convert.ToString(cam2.cullingMask, 2)}) pos {cam2.transform.position}");
+                $"camera '{cam2.name}' scene '{cam2.scene.name}' handle {cam2.scene.handle} " +
+                $"mask {cam2.cullingMask} pos {cam2.transform.position}");
         var first = renderers.Length > 0 ? renderers[0] : null;
         var mf = first?.GetComponent<MeshFilter>();
         var mb = mf != null ? mf.sharedMesh.bounds : default;
@@ -234,6 +239,44 @@ public class Entry : MelonMod
             LoggerInstance.Msg($"  hub object '{r.name}' layer {rr.gameObject.layer} visible {rr.isVisible} scene {r.scene.name}");
             break;
         }
+    }
+
+    UnityEngine.SceneManagement.Scene PickContentScene(UnityEngine.SceneManagement.Scene current)
+    {
+        var best = current;
+        var bestRoots = -1;
+        for (var i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+        {
+            var sc = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+            if (!sc.isLoaded || sc.path.Length == 0)
+                continue;
+            if (sc.name.ToLowerInvariant().Contains("loading"))
+                continue;
+            if (sc.rootCount > bestRoots) { bestRoots = sc.rootCount; best = sc; }
+        }
+        return best;
+    }
+
+    void AttachToContentScene()
+    {
+        var best = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        var bestRoots = -1;
+        for (var i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+        {
+            var sc = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+            if (!sc.isLoaded || sc.path.Length == 0)
+                continue;
+            if (sc.name.ToLowerInvariant().Contains("loading"))
+                continue;
+            if (sc.rootCount > bestRoots) { bestRoots = sc.rootCount; best = sc; }
+        }
+        if (best.name == _map.scene.name)
+            return;
+        var roots = best.GetRootGameObjects();
+        if (roots.Length == 0)
+            return;
+        _map.transform.SetParent(roots[0].transform, false);
+        LoggerInstance.Msg($"attached the map under '{roots[0].name}' in scene '{best.name}'");
     }
 
     void HideHub()
@@ -349,8 +392,12 @@ public class Entry : MelonMod
         var moving = MovingEntityBuilder.Collect(bsp);
         var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
         var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics, _config.PageSize);
+        var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        var content = PickContentScene(previous);
+        if (content.name != previous.name)
+            LoggerInstance.Msg($"active scene is '{previous.name}', content scene is '{content.name}'");
         _map = Unity.MapBuilder.Build(bsp, statics, atlas, null, LoggerInstance.Msg);
-        _mapScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        _mapScene = _map.scene.name;
         _moving = MovingEntityBuilder.Build(bsp, meshes, moving, _map.transform, LoggerInstance.Msg);
 
         long tris = 0;
