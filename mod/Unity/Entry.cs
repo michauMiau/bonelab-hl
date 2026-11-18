@@ -61,6 +61,7 @@ public class Entry : MelonMod
         MapBuilder.DumpAtlas = _config.DumpAtlas;
         MapBuilder.NoCull = _config.NoCull;
         MapBuilder.RenderLayer = _config.Layer;
+        EntityPlacer.Enabled = _config.Teleport;
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");

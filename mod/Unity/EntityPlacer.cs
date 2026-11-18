@@ -84,8 +84,8 @@ public static class EntityPlacer
             }
             var yaw = e.Keys.TryGetValue("angle", out var a) && float.TryParse(a, out var y) ? y : 0f;
             var pos = MapBuilder.ToUnityPoint(o);
-            var rot = Quaternion.Euler(0f, 180f - yaw, 0f);
-            log($"info_player_start at unity {pos} yaw {yaw}");
+            var rot = Quaternion.Euler(0f, 90f - yaw, 0f);
+            log($"info_player_start at unity {pos} yaw {yaw} -> unity yaw {90f - yaw}");
             PendingSpawn = (pos, rot);
             TryApplySpawn(log);
             return;
