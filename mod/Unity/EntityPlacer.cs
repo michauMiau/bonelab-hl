@@ -27,6 +27,7 @@ public static class EntityPlacer
 
     public static (Vector3 pos, Quaternion rot)? PendingSpawn { get; private set; }
     static bool _waited;
+    static int _failCount;
 
     public static void ClearPendingSpawn()
     {
@@ -61,7 +62,9 @@ public static class EntityPlacer
         catch (System.Exception ex)
         {
             _waited = false;
-            log("teleport failed, will retry: " + ex.Message);
+            _failCount++;
+            if (_failCount == 1 || _failCount % 600 == 0)
+                log($"teleport failed ({_failCount}x), will retry: {ex.Message}");
         }
     }
 
