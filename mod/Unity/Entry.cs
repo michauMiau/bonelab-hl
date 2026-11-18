@@ -24,6 +24,7 @@ public class Entry : MelonMod
     Dictionary<string, List<MovingEntity>> _moving;
     Bounds _bounds;
     bool _reported;
+    string _mapScene;
     Config _config;
     string _wadDir;
     Dictionary<string, HL1MapLoader.Bsp.Miptex> _wadTextures;
@@ -36,6 +37,20 @@ public class Entry : MelonMod
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
     {
         LoggerInstance.Msg("scene " + sceneName);
+        var activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+        var low = sceneName.ToLowerInvariant();
+        if (low.Contains("bootstrap") || low.Contains("loading"))
+            return;
+        if (sceneName != activeScene)
+            LoggerInstance.Msg($"ignoring {sceneName}, the active scene is {activeScene}");
+        if (_map != null && _mapScene == activeScene)
+            return;
+        if (_map != null)
+        {
+            LoggerInstance.Msg($"active scene changed ({_mapScene} -> {activeScene}), rebuilding the map");
+            UnityEngine.Object.Destroy(_map);
+            _map = null;
+        }
         var root = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader");
         var cfgPath = Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory, "UserData", "HL1MapLoader.cfg");
         if (!File.Exists(cfgPath))
@@ -66,9 +81,7 @@ public class Entry : MelonMod
         if (!Directory.Exists(_mapDir))
             return;
         LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg);
-        if (_map != null || !_config.AutoLoad)
-            return;
-        if (sceneName.ToLowerInvariant().Contains("loading"))
+        if (!_config.AutoLoad)
             return;
         var bsp = _config.LoadMap.Length > 0
             ? Path.Combine(_mapDir, _config.LoadMap + ".bsp")
@@ -191,10 +204,21 @@ public class Entry : MelonMod
             if (r.isVisible) visible++;
         }
         var c = cam is null ? Vector3.zero : cam.transform.position;
+        var first = renderers.Length > 0 ? renderers[0] : null;
+        var mf = first?.GetComponent<MeshFilter>();
+        var mb = mf != null ? mf.sharedMesh.bounds : default;
         LoggerInstance.Msg(
             $"render state: {renderers.Length} renderers ({enabled} enabled, {visible} visible), " +
-            $"camera at {c}, map centre {_bounds.center} size {_bounds.size}, " +
-            $"camera inside map: {_bounds.Contains(c)}");
+            $"map active {_map.activeInHierarchy} scene '{_map.scene.name}' layer {(_map.layer)}, " +
+            $"first mesh bounds {mb.center} size {mb.size}");
+        foreach (var r in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+        {
+            var rr = r.GetComponentInChildren<Renderer>();
+            if (rr == null)
+                continue;
+            LoggerInstance.Msg($"  hub object '{r.name}' layer {rr.gameObject.layer} visible {rr.isVisible} scene {r.scene.name}");
+            break;
+        }
     }
 
     void HideHub()
@@ -311,6 +335,7 @@ public class Entry : MelonMod
         var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
         var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics, _config.PageSize);
         _map = Unity.MapBuilder.Build(bsp, statics, atlas, null, LoggerInstance.Msg);
+        _mapScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         _moving = MovingEntityBuilder.Build(bsp, meshes, moving, _map.transform, LoggerInstance.Msg);
 
         long tris = 0;
