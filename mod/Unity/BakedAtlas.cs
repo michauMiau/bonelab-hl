@@ -110,7 +110,7 @@ public static class BakedAtlasBuilder
 
     static Page NewPage(List<Page> pages, int size)
     {
-        var p = new Page { Size = size, Pixels = new byte[size * size * 3] };
+        var p = new Page { Size = size, Pixels = new byte[size * size * 4] };
         pages.Add(p);
         return p;
     }
@@ -141,14 +141,28 @@ public static class BakedAtlasBuilder
                 var s = rx + xx;
                 var six = ((s % tw) + tw) % tw;
                 var bi = (tix * tw + six) * 3;
+                var alpha = IsTransparent(tex, tix * tw + six) ? (byte)0 : (byte)255;
                 var luxS = Math.Clamp((int)MathF.Floor(s / 16f) - los, 0, lw - 1);
                 var li = (luxT * lw + luxS) * 3;
-                var dst = ((py + yy) * page.Size + (px + xx)) * 3;
+                var dst = ((py + yy) * page.Size + (px + xx)) * 4;
                 page.Pixels[dst] = Clamp255(baseRgb[bi] * lmGain[lm[li]]);
                 page.Pixels[dst + 1] = Clamp255(baseRgb[bi + 1] * lmGain[lm[li + 1]]);
                 page.Pixels[dst + 2] = Clamp255(baseRgb[bi + 2] * lmGain[lm[li + 2]]);
+                page.Pixels[dst + 3] = alpha;
             }
         }
+    }
+
+    public static bool IsTransparent(Miptex tex, int index)
+    {
+        if (tex.Indices.Length == 0 || tex.Name == null || tex.Name.Length == 0)
+            return false;
+        if (tex.Name[0] != '{')
+            return false;
+        var i = index % tex.Indices.Length;
+        if (i < 0)
+            i += tex.Indices.Length;
+        return tex.Indices[i] == 255;
     }
 
     static byte Clamp255(float v) => (byte)Math.Clamp(v, 0f, 255f);
@@ -172,8 +186,8 @@ public static class BakedAtlasBuilder
         void Put(int x, int y, byte r, byte g, byte b)
         {
             if (x < 0 || y < 0 || x >= page.Size || y >= page.Size) return;
-            var i = (y * page.Size + x) * 3;
-            page.Pixels[i] = r; page.Pixels[i + 1] = g; page.Pixels[i + 2] = b;
+            var i = (y * page.Size + x) * 4;
+            page.Pixels[i] = r; page.Pixels[i + 1] = g; page.Pixels[i + 2] = b; page.Pixels[i + 3] = 255;
         }
         for (var y = 0; y < Math.Min(10, h); y++)
             for (var x = 0; x < Math.Min(10, w); x++)
@@ -194,8 +208,8 @@ public static class BakedAtlasBuilder
             void Put(int x, int y, byte r, byte g, byte b)
             {
                 if (x < 0 || y < 0 || x >= size || y >= size) return;
-                var i = (y * size + x) * 3;
-                px[i] = r; px[i + 1] = g; px[i + 2] = b;
+                var i = (y * size + x) * 4;
+                px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = 255;
             }
             // white block top-left, black block bottom-right, red diagonal
             for (var y = 0; y < 24; y++)

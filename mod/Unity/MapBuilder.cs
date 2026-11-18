@@ -33,6 +33,8 @@ public static class MapBuilder
                 mat.SetTexture(prop, tex);
             mat.SetFloat("_Cull", 0f);
             mat.SetFloat("_ZWrite", 1f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.SetFloat("_Cutoff", 0.5f);
             mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
             if (ApplySurfaces)
@@ -169,7 +171,7 @@ public static class MapBuilder
         };
         var pixels = new Color32[page.Size * page.Size];
         for (var i = 0; i < pixels.Length; i++)
-            pixels[i] = new Color32(page.Pixels[i * 3], page.Pixels[i * 3 + 1], page.Pixels[i * 3 + 2], byte.MaxValue);
+            pixels[i] = new Color32(page.Pixels[i * 4], page.Pixels[i * 4 + 1], page.Pixels[i * 4 + 2], page.Pixels[i * 4 + 3]);
         tex.SetPixels32(pixels);
         tex.Apply(false, false);
         return tex;
