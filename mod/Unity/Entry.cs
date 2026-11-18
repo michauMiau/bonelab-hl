@@ -149,6 +149,7 @@ public class Entry : MelonMod
 
     int _surfaceProbe;
     int _reportTick;
+    int _tickErrors;
     string _lastMap;
     bool _rebuilding;
 
@@ -160,8 +161,9 @@ public class Entry : MelonMod
         }
         catch (System.Exception e)
         {
-            if (_reportTick % 120 == 0)
-                LoggerInstance.Warning("tick: " + e.Message);
+            _tickErrors++;
+            if (_tickErrors <= 3)
+                LoggerInstance.Warning("tick: " + e.ToString());
         }
     }
 
