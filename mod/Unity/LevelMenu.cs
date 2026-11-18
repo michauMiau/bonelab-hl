@@ -38,6 +38,11 @@ public static class LevelMenu
                 page.CreateFunction(label, Color.white, () => load(path));
             }
             page.CreateFunction("Unload", new Color(0.9f, 0.3f, 0.2f), () => unload());
+            page.CreateBool("Show Triggers", Color.white, false, v =>
+            {
+                HL1MapLoader.Bsp.MeshBuilder.ShowTriggers = v;
+                log("show triggers = " + v + " (reload the map to apply)");
+            });
             root.Add(root.CreatePageLink(page));
             _built = true;
             log($"BoneMenu: {maps.Length} maps listed under \"{PageName}\"");

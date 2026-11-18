@@ -50,10 +50,14 @@ public static class MeshBuilder
         return all;
     }
 
+    public static bool ShowTriggers;
+
     static bool SkipTexture(string name)
     {
         var n = name.ToLowerInvariant();
-        return n == "aaatrigger" || n == "skip" || n == "hint";
+        if (n == "aaatrigger")
+            return !ShowTriggers;
+        return n == "skip" || n == "hint";
     }
 
     public static List<FaceMesh> BuildModel(BspFile bsp, int modelIndex)
