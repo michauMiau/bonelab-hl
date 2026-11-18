@@ -35,6 +35,7 @@ public static class MeshBuilder
     public static int SkipNoMiptex;
     public static int SkipDegenerate;
     public static int SkipInvisible;
+    public static readonly System.Collections.Generic.HashSet<string> SkippedTex = new();
     public static int SkipModelRange;
     public static int Built;
 
@@ -92,6 +93,7 @@ public static class MeshBuilder
             if (SkipTexture(tex.Name))
             {
                 SkipInvisible++;
+                SkippedTex.Add(tex.Name);
                 continue;
             }
 

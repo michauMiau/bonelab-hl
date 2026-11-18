@@ -19,7 +19,7 @@ public sealed class Config
     public int Layer = -1;
     public bool DebugCamera;
     public bool Surfaces;
-    public bool FlipV = true;
+    public bool FlipV;
     public bool FlipWinding = true;
     public bool FlipU = true;
     public bool DebugAtlas;
