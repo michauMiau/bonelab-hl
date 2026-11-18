@@ -148,6 +148,7 @@ public class Entry : MelonMod
     }
 
     int _surfaceProbe;
+    int _reportTick;
     string _lastMap;
     bool _rebuilding;
 
@@ -212,7 +213,9 @@ public class Entry : MelonMod
             _debugCamDone = true;
             CreateDebugCamera();
         }
-        ReportRenderState();
+        _reportTick += 1;
+        if (_reportTick % 30 == 0)
+            ReportRenderState();
         if (_triggers.Count == 0)
             return;
         var head = Player.Head;
