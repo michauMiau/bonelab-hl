@@ -205,6 +205,16 @@ public class Entry : MelonMod
             if (r.isVisible) visible++;
         }
         var c = cam is null ? Vector3.zero : cam.transform.position;
+        var camScene = "none";
+        var camMask = -1;
+        var camCount = UnityEngine.Camera.allCamerasCount;
+        foreach (var cam2 in UnityEngine.Camera.allCameras)
+        {
+            camScene = cam2.scene.name;
+            camMask = cam2.cullingMask;
+            break;
+        }
+        LoggerInstance.Msg($"cameras: {camCount}, first scene '{camScene}' mask {camMask} ({System.Convert.ToString(camMask, 2)})");
         var first = renderers.Length > 0 ? renderers[0] : null;
         var mf = first?.GetComponent<MeshFilter>();
         var mb = mf != null ? mf.sharedMesh.bounds : default;
