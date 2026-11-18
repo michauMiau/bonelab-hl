@@ -154,6 +154,19 @@ public class Entry : MelonMod
 
     public override void OnLateUpdate()
     {
+        try
+        {
+            OnLateUpdateSafe();
+        }
+        catch (System.Exception e)
+        {
+            if (_reportTick % 120 == 0)
+                LoggerInstance.Warning("tick: " + e.Message);
+        }
+    }
+
+    void OnLateUpdateSafe()
+    {
         if (_map != null && _surfaceProbe < 1200)
         {
             _surfaceProbe += 1;
