@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BoneLib;
+using HL1MapLoader.HlModel;
+using UnityEngine;
+
+namespace HL1MapLoader.Unity;
+
+/// <summary>Loads Half-Life studio models from disk and spawns them as HL1-animated avatars.</summary>
+public static class HlSpawner
+{
+    static readonly List<HlAvatar> _live = new();
+    static Transform _parent;
+    static Shader _shader;
+    static string _dir;
+
+    public static void Init(string modelDir, Action<string> log)
+    {
+        _dir = modelDir;
+        _shader ??= MapBuilder.FindShader();
+        if (_shader is null)
+        {
+            log("HL models: no shader found");
+            return;
+        }
+        _parent = new GameObject("HL1Models").transform;
+        log($"HL models ready, dir={(Directory.Exists(modelDir) ? modelDir : "MISSING " + modelDir)}");
+    }
+
+    public static string Dir => _dir;
+
+    public static string[] ListModels()
+    {
+        if (_dir is null || !Directory.Exists(_dir))
+            return Array.Empty<string>();
+        var files = Directory.GetFiles(_dir, "*.mdl");
+        var result = new List<string>();
+        foreach (var f in files)
+        {
+            var name = Path.GetFileNameWithoutExtension(f);
+            // texture-only companions ("scientistt.mdl") carry the skin, not a body
+            if (name.EndsWith("t", StringComparison.OrdinalIgnoreCase))
+            {
+                var stem = name.Substring(0, name.Length - 1);
+                if (File.Exists(Path.Combine(_dir, stem + ".mdl")))
+                    continue;
+            }
+            result.Add(f);
+        }
+        result.Sort(StringComparer.OrdinalIgnoreCase);
+        return result.ToArray();
+    }
+
+    public static void SpawnByName(string name, Action<string> log)
+    {
+        foreach (var path in ListModels())
+            if (Path.GetFileNameWithoutExtension(path).Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                Spawn(path, log);
+                return;
+            }
+        log("HL model not found: " + name);
+    }
+
+    public static void Spawn(string path, Action<string> log)
+    {
+        try
+        {
+            var main = File.ReadAllBytes(path);
+            var texPath = TextureCompanion(path);
+            var tex = File.Exists(texPath) ? File.ReadAllBytes(texPath) : null;
+            var file = StudioFile.Load(main, tex, Path.GetFileName(path));
+            log($"loaded {Path.GetFileName(path)}: {file.Bones.Count} bones, {file.Sequences.Count} seq, " +
+                $"{file.Textures.Count} tex, {file.Bodyparts.Count} bodyparts, {file.Hitboxes.Count} hitboxes");
+
+            var head = Player.Head;
+            var at = head is not null
+                ? head.position + head.forward * 2f + Vector3.down * 0.5f
+                : Vector3.zero;
+            var go = new GameObject("HL1NPC:" + Path.GetFileNameWithoutExtension(path));
+            go.transform.position = at;
+
+            var avatar = HlAvatar.Create(file, go.transform, _shader, log, hitboxes: true);
+            avatar.UnitScale = 0.0254f;
+            avatar.Root.transform.localScale = Vector3.one * avatar.UnitScale;
+            var seq = file.FindSequence("idle1") >= 0 ? "idle1" : (file.Sequences.Count > 0 ? file.Sequences[0].Label : null);
+            if (seq is not null && avatar.Play(seq))
+                log("playing " + seq);
+            _live.Add(avatar);
+            log("spawned at " + at);
+        }
+        catch (Exception e)
+        {
+            log("HL spawn failed: " + e);
+        }
+    }
+
+    public static void Update(float dt)
+    {
+        foreach (var a in _live)
+            a.Tick(dt);
+    }
+
+    public static void Unload()
+           => _live.Clear();
+
+    static string TextureCompanion(string path)
+    {
+        var dir = Path.GetDirectoryName(path) ?? "";
+        var name = Path.GetFileNameWithoutExtension(path);
+        return Path.Combine(dir, name + "t.mdl");
+    }
+
+    public static void BuildMenu(Action<string> log)
+    {
+        try
+        {
+            var root = BoneLib.BoneMenu.Page.Root;
+            if (root is null)
+                return;
+            var models = ListModels();
+            var page = root.CreatePage("HL1 NPCs", new Color(0.35f, 0.75f, 1f), models.Length + 1, false);
+            foreach (var path in models)
+            {
+                var label = Path.GetFileNameWithoutExtension(path);
+                page.CreateFunction(label, Color.white, () => Spawn(path, log));
+            }
+            page.CreateFunction("Clear NPCs", new Color(0.9f, 0.3f, 0.2f), () => Unload());
+            root.Add(root.CreatePageLink(page));
+            log($"BoneMenu: {models.Length} HL models listed");
+        }
+        catch (Exception e)
+        {
+            log("BoneMenu HL model list failed: " + e.Message);
+        }
+    }
+}

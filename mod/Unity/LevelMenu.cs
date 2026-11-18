@@ -8,7 +8,7 @@ public static class LevelMenu
     const string PageName = "HL1 Maps";
     static bool _built;
 
-    public static void Build(string mapDir, System.Action<string> load, System.Action<string> log, System.Action unload)
+    public static void Build(string mapDir, System.Action<string> load, System.Action<string> log, System.Action unload, System.Action rebuild)
     {
         if (_built)
             return;
@@ -41,7 +41,8 @@ public static class LevelMenu
             page.CreateBool("Show Triggers", Color.white, false, v =>
             {
                 HL1MapLoader.Bsp.MeshBuilder.ShowTriggers = v;
-                log("show triggers = " + v + " (reload the map to apply)");
+                log("show triggers = " + v);
+                rebuild();
             });
             root.Add(root.CreatePageLink(page));
             _built = true;

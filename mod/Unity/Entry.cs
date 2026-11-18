@@ -46,6 +46,7 @@ public class Entry : MelonMod
         _placed = false;
         _reported = false;
         _triggers.Clear();
+        HlSpawner.Unload();
         _dispatcher = null;
         _graph = null;
         _moving = null;
@@ -59,6 +60,7 @@ public class Entry : MelonMod
         _map = null;
         _placed = false;
         _triggers.Clear();
+        HlSpawner.Unload();
         _dispatcher = null;
         _graph = null;
         _moving = null;
@@ -97,6 +99,7 @@ public class Entry : MelonMod
         MapBuilder.FlipV = _config.FlipV;
         MapBuilder.FlipWinding = _config.FlipWinding;
         MapBuilder.FlipU = _config.FlipU;
+        Unity.BakedAtlasBuilder.DebugMarkers = _config.DebugAtlas;
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");
@@ -119,7 +122,11 @@ public class Entry : MelonMod
 
         if (!Directory.Exists(_mapDir))
             return;
-        LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg, UnloadMap);
+        LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg, UnloadMap, () => { if (_lastMap != null) LoadMap(_lastMap); });
+        HlSpawner.Init(_config.ModelsDir, LoggerInstance.Msg);
+        HlSpawner.BuildMenu(LoggerInstance.Msg);
+        if (_config.AutoSpawn.Length > 0)
+            HlSpawner.SpawnByName(_config.AutoSpawn, LoggerInstance.Msg);
         if (!_config.AutoLoad)
             return;
         var bsp = _config.LoadMap.Length > 0
@@ -141,6 +148,8 @@ public class Entry : MelonMod
     }
 
     int _surfaceProbe;
+    string _lastMap;
+    bool _rebuilding;
 
     public override void OnLateUpdate()
     {
@@ -149,6 +158,13 @@ public class Entry : MelonMod
             _surfaceProbe += 1;
             if (_surfaceProbe == 900)
                 Unity.SurfaceMapper.LogAvailable(LoggerInstance.Msg);
+        }
+        if (_map == null && _config.AutoLoad && _lastMap != null && !_rebuilding)
+        {
+            _rebuilding = true;
+            LoggerInstance.Msg("map is gone, rebuilding");
+            LoadMap(_lastMap);
+            _rebuilding = false;
         }
         if (_map is null || _placed || _bsp is null)
             return;
@@ -183,6 +199,7 @@ public class Entry : MelonMod
     public override void OnUpdate()
     {
         _dispatcher?.Run();
+        HlSpawner.Update(UnityEngine.Time.deltaTime);
         if (_map == null)
             return;
         AnimateMoving();
@@ -460,12 +477,14 @@ public class Entry : MelonMod
         }
         _placed = false;
         _triggers.Clear();
+        HlSpawner.Unload();
         _dispatcher = null;
         _graph = null;
         _moving = null;
         Unity.BakedAtlasBuilder.UnresolvedTexture = 0;
 
         var sw = Stopwatch.StartNew();
+        _lastMap = path;
         LoggerInstance.Msg("loading HL1 map " + path);
         var bsp = BspFile.Load(path);
         bsp.WadTextures = _wadTextures ?? new Dictionary<string, HL1MapLoader.Bsp.Miptex>(StringComparer.OrdinalIgnoreCase);

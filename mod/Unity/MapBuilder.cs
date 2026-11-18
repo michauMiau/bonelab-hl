@@ -59,7 +59,7 @@ public static class MapBuilder
             SetLayer(child.gameObject, layer);
     }
 
-    static Shader FindShader()
+    public static Shader FindShader()
     {
         var all = UnityEngine.Resources.FindObjectsOfTypeAll<Shader>();
         _shaderLog?.Invoke($"shaders loaded: {all.Length}");

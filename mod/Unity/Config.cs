@@ -10,6 +10,8 @@ public sealed class Config
     public bool Teleport = true;
     public bool VerboseRig = false;
     public string GameDir = "";
+    public string ModelsDir = "";
+    public string AutoSpawn = "";
     public bool HideHub = false;
     public float OffsetY = 0f;
     public int PageSize = 1024;
@@ -20,6 +22,7 @@ public sealed class Config
     public bool FlipV = true;
     public bool FlipWinding = true;
     public bool FlipU = true;
+    public bool DebugAtlas;
     public bool DumpAtlas = false;
     public float Gain = 1f;
     public float Gamma = 1f;
@@ -52,6 +55,7 @@ public sealed class Config
                 case "gain": if (float.TryParse(val, out var g) && g > 0f && g <= 8f) cfg.Gain = g;
                     break;
                 case "dump_atlas": cfg.DumpAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
+                case "debug_atlas": cfg.DebugAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "flip_u": cfg.FlipU = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "flip_winding": cfg.FlipWinding = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "flip_v": cfg.FlipV = val == "1" || val.ToLowerInvariant() == "true"; break;
@@ -63,6 +67,8 @@ public sealed class Config
                 case "offset_y": cfg.OffsetY = float.TryParse(val, out var oy) ? oy : 0f; break;
                 case "hide_hub": cfg.HideHub = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "game_dir": cfg.GameDir = val.Trim(); break;
+                case "models": cfg.ModelsDir = val.Trim(); break;
+                case "auto_spawn": cfg.AutoSpawn = val.Trim(); break;
                 case "verbose_rig": cfg.VerboseRig = val == "1" || val.ToLowerInvariant() == "true"; break;
                 default: log("config: unknown key " + key); break;
             }

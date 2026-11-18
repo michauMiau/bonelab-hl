@@ -51,9 +51,12 @@ public static class MeshBuilder
     }
 
     public static bool ShowTriggers;
+    public static bool IncludeInvisible;
 
     static bool SkipTexture(string name)
     {
+        if (IncludeInvisible)
+            return false;
         var n = name.ToLowerInvariant();
         if (n == "aaatrigger")
             return !ShowTriggers;

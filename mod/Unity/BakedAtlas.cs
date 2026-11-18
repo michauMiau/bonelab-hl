@@ -29,6 +29,7 @@ public sealed class BakedAtlas
 
 public static class BakedAtlasBuilder
 {
+    public static bool DebugMarkers;
     public static float Gain = 1f;
     public static float Gamma = 1f;
     public static int UnresolvedTexture;
@@ -99,6 +100,8 @@ public static class BakedAtlasBuilder
         if (page.Rects.Count == 0)
             pages.Clear();
         atlas.Pages.AddRange(pages);
+        if (DebugMarkers)
+            DrawMarkers(atlas);
         return atlas;
     }
 
@@ -159,5 +162,35 @@ public static class BakedAtlasBuilder
         var m = float.MinValue;
         foreach (var v in a) if (v > m) m = v;
         return m;
+    }
+
+    static void DrawMarkers(BakedAtlas atlas)
+    {
+        foreach (var page in atlas.Pages)
+        {
+            var size = page.Size;
+            var px = page.Pixels;
+            void Put(int x, int y, byte r, byte g, byte b)
+            {
+                if (x < 0 || y < 0 || x >= size || y >= size) return;
+                var i = (y * size + x) * 3;
+                px[i] = r; px[i + 1] = g; px[i + 2] = b;
+            }
+            // white block top-left, black block bottom-right, red diagonal
+            for (var y = 0; y < 24; y++)
+                for (var x = 0; x < 24; x++)
+                    Put(x, y, 255, 255, 255);
+            for (var y = size - 24; y < size; y++)
+                for (var x = size - 24; x < size; x++)
+                    Put(x, y, 0, 0, 0);
+            for (var i = 0; i < size; i += 4)
+                Put(i, i, 255, 0, 0);
+            for (var y = 0; y < size; y += 64)
+                for (var x = 0; x < size; x++)
+                    Put(x, y, 0, 255, 0);
+            for (var x = 0; x < size; x += 64)
+                for (var y = 0; y < size; y++)
+                    Put(x, y, 0, 255, 0);
+        }
     }
 }

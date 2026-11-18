@@ -166,7 +166,9 @@ public static class TriggerBuilder
 
     static Mesh BuildModelMesh(BspFile bsp, int modelIndex)
     {
+        Bsp.MeshBuilder.IncludeInvisible = true;
         var meshes = Bsp.MeshBuilder.BuildModel(bsp, modelIndex);
+        Bsp.MeshBuilder.IncludeInvisible = false;
         var verts = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector3>();
         var tris = new Il2CppSystem.Collections.Generic.List<int>();
         foreach (var m in meshes)
