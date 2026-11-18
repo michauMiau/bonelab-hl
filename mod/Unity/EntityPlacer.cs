@@ -60,8 +60,8 @@ public static class EntityPlacer
         }
         catch (System.Exception ex)
         {
-            log("teleport failed: " + ex.Message);
-            PendingSpawn = null;
+            _waited = false;
+            log("teleport failed, will retry: " + ex.Message);
         }
     }
 
