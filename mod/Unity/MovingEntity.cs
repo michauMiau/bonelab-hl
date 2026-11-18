@@ -67,7 +67,11 @@ public static class MovingEntityBuilder
             var mf = go.AddComponent<MeshFilter>();
             mf.sharedMesh = MapBuilder.BuildMesh(atlas.Pages[0], faces);
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = new Material(shader) { mainTexture = PageTexture(atlas.Pages[0]) };
+            var mat = new Material(shader) { name = "HL1MoveMat" };
+            var tex = PageTexture(atlas.Pages[0]);
+            foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
+                mat.SetTexture(prop, tex);
+            mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
             col.sharedMesh = mf.sharedMesh;
 

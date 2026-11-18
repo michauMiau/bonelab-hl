@@ -25,17 +25,17 @@ public static class MapBuilder
             var mf = go.AddComponent<MeshFilter>();
             mf.sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = new Material(shader)
-            {
-                mainTexture = CreateTexture(page),
-                name = "HL1Atlas" + page.Size,
-            };
+            var mat = new Material(shader) { name = "HL1Atlas" + page.Size };
+            var tex = CreateTexture(page);
+            foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
+                mat.SetTexture(prop, tex);
+            mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
             col.sharedMesh = mesh;
             if (page == atlas.Pages[0])
             {
                 LogPageStats(page, log);
-                log?.Invoke($"shader {shader?.name ?? "NULL"}, uv {UvRange(mesh)}");
+                log?.Invoke($"shader {shader?.name ?? "NULL"}, uv {UvRange(mesh)}, mainTex set: {mat.mainTexture != null}");
                 if (DumpAtlas)
                     DumpPage(page, 0);
             }

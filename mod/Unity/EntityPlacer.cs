@@ -41,20 +41,21 @@ public static class EntityPlacer
             return;
         try
         {
-            if (Player.Head is null)
+            var rig = Player.RigManager;
+            if (rig is null)
             {
                 if (!_waited)
                 {
                     _waited = true;
-                    log("waiting for the player rig before applying the spawn");
+                    log($"waiting for the player rig (head {Player.Head != null}, avatar {Player.Avatar != null}, physics {Player.PhysicsRig != null})");
                 }
                 return;
             }
             var go = new GameObject("HL1PlayerStart");
             go.transform.position = pending.Value.pos;
             go.transform.rotation = pending.Value.rot;
-            Player.RigManager?.TeleportEvent(go.transform);
-            log("player teleported to the spawn point");
+            rig.TeleportEvent(go.transform);
+            log($"player teleported to the spawn point (head was {(Player.Head != null ? "present" : "null")})");
             PendingSpawn = null;
         }
         catch (System.Exception ex)
