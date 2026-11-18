@@ -35,6 +35,37 @@ public class Entry : MelonMod
         LoggerInstance.Msg("HL1 Map Loader ready (v" + Version + ")");
     }
 
+    public void UnloadMap()
+    {
+        if (_map != null)
+        {
+            UnityEngine.Object.Destroy(_map);
+            LoggerInstance.Msg("HL1 map unloaded");
+        }
+        _map = null;
+        _placed = false;
+        _reported = false;
+        _triggers.Clear();
+        _dispatcher = null;
+        _graph = null;
+        _moving = null;
+        _mapScene = null;
+    }
+
+    public override void OnSceneWasUnloaded(int buildIndex, string sceneName)
+    {
+        if (_map == null || _mapScene != sceneName)
+            return;
+        _map = null;
+        _placed = false;
+        _triggers.Clear();
+        _dispatcher = null;
+        _graph = null;
+        _moving = null;
+        _mapScene = null;
+        LoggerInstance.Msg($"HL1 map went down with scene {sceneName}");
+    }
+
     public override void OnSceneWasLoaded(int buildIndex, string sceneName)
     {
         LoggerInstance.Msg("scene " + sceneName);
@@ -84,7 +115,7 @@ public class Entry : MelonMod
 
         if (!Directory.Exists(_mapDir))
             return;
-        LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg);
+        LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg, UnloadMap);
         if (!_config.AutoLoad)
             return;
         var bsp = _config.LoadMap.Length > 0

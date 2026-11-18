@@ -8,7 +8,7 @@ public static class LevelMenu
     const string PageName = "HL1 Maps";
     static bool _built;
 
-    public static void Build(string mapDir, System.Action<string> load, System.Action<string> log)
+    public static void Build(string mapDir, System.Action<string> load, System.Action<string> log, System.Action unload)
     {
         if (_built)
             return;
@@ -37,6 +37,7 @@ public static class LevelMenu
                 var label = System.IO.Path.GetFileNameWithoutExtension(path);
                 page.CreateFunction(label, Color.white, () => load(path));
             }
+            page.CreateFunction("Unload", new Color(0.9f, 0.3f, 0.2f), () => unload());
             root.Add(root.CreatePageLink(page));
             _built = true;
             log($"BoneMenu: {maps.Length} maps listed under \"{PageName}\"");
