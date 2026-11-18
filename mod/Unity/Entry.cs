@@ -59,6 +59,7 @@ public class Entry : MelonMod
         MapBuilder.UnitScale = _config.Scale;
         MapBuilder.DumpAtlas = _config.DumpAtlas;
         MapBuilder.NoCull = _config.NoCull;
+        MapBuilder.RenderLayer = _config.Layer;
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");
@@ -214,7 +215,10 @@ public class Entry : MelonMod
             camMask = cam2.cullingMask;
             break;
         }
-        LoggerInstance.Msg($"cameras: {camCount}, first scene '{camScene}' mask {camMask} ({System.Convert.ToString(camMask, 2)})");
+        foreach (var cam2 in UnityEngine.Camera.allCameras)
+            LoggerInstance.Msg(
+                $"camera '{cam2.name}' scene '{cam2.scene.name}' mask {cam2.cullingMask} " +
+                $"({System.Convert.ToString(cam2.cullingMask, 2)}) pos {cam2.transform.position}");
         var first = renderers.Length > 0 ? renderers[0] : null;
         var mf = first?.GetComponent<MeshFilter>();
         var mb = mf != null ? mf.sharedMesh.bounds : default;

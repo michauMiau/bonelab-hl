@@ -16,6 +16,8 @@ public static class MapBuilder
 
         var root = new GameObject("HL1Map");
         root.transform.SetParent(parent, false);
+        if (RenderLayer >= 0)
+            SetLayer(root, RenderLayer);
 
         foreach (var page in atlas.Pages)
         {
@@ -45,6 +47,13 @@ public static class MapBuilder
 
     static System.Action<string> _shaderLog;
 
+    static void SetLayer(GameObject go, int layer)
+    {
+        go.layer = layer;
+        foreach (Transform child in go.transform)
+            SetLayer(child.gameObject, layer);
+    }
+
     static Shader FindShader()
     {
         var all = UnityEngine.Resources.FindObjectsOfTypeAll<Shader>();
@@ -53,7 +62,7 @@ public static class MapBuilder
         foreach (var s in all)
         {
             var n = s.name;
-            if (n == "SLZ/LitMAS/LitMAS Standard") urpUnlit ??= s;
+            if (n == "Universal Render Pipeline/Unlit" || n == "SLZ/LitMAS/LitMAS Standard") urpUnlit ??= s;
             else if (n == "SLZ/Icon Billboard") urpLit ??= s;
             else if (fallback is null && n == "Unlit/Texture") fallback = s;
         }
@@ -75,6 +84,7 @@ public static class MapBuilder
 
     public static bool DumpAtlas;
     public static bool NoCull;
+    public static int RenderLayer = -1;
     public static string DumpDir = "";
 
     public static string UvRange(Mesh mesh)
