@@ -24,6 +24,7 @@ public class Entry : MelonMod
     Dictionary<string, List<MovingEntity>> _moving;
     Bounds _bounds;
     bool _reported;
+    bool _debugCamDone;
     string _mapScene;
     Config _config;
     string _wadDir;
@@ -140,8 +141,11 @@ public class Entry : MelonMod
         _dispatcher?.Run();
         AnimateMoving();
         EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
-        if (_config.DebugCamera)
+        if (_config.DebugCamera && !_debugCamDone)
+        {
+            _debugCamDone = true;
             CreateDebugCamera();
+        }
         ReportRenderState();
         if (_triggers.Count == 0)
             return;
@@ -292,8 +296,15 @@ public class Entry : MelonMod
         cam.nearClipPlane = 0.05f;
         cam.farClipPlane = 1000f;
         cam.depth = -1;
-        go.transform.position = _bounds.center + new Vector3(0f, 6f, 0f);
-        LoggerInstance.Msg($"debug camera at {go.transform.position}, mask {cam.cullingMask}");
+        var rb = _map.GetComponentInChildren<Renderer>().bounds;
+        var top = rb.center + Vector3.up * 150f;
+        go.transform.position = top;
+        go.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+        cam.orthographic = true;
+        cam.orthographicSize = Mathf.Max(rb.size.x, rb.size.z) * 0.62f;
+        cam.farClipPlane = 1000f;
+        cam.depth = 100;
+        LoggerInstance.Msg($"top-down camera at {top}, ortho {cam.orthographicSize}, map {rb.center} size {rb.size}");
     }
 
     void HideHub()

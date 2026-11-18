@@ -31,6 +31,8 @@ public static class MapBuilder
             var tex = CreateTexture(page);
             foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
                 mat.SetTexture(prop, tex);
+            mat.SetFloat("_Cull", 0f);
+            mat.SetFloat("_ZWrite", 1f);
             mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
             col.sharedMesh = mesh;
