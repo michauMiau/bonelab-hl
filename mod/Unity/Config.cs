@@ -14,6 +14,7 @@ public sealed class Config
     public int PageSize = 1024;
     public bool NoCull = false;
     public int Layer = -1;
+    public bool DebugCamera;
     public bool DumpAtlas = false;
     public float Gain = 1f;
     public float Gamma = 1f;
@@ -46,6 +47,7 @@ public sealed class Config
                 case "gain": if (float.TryParse(val, out var g) && g > 0f && g <= 8f) cfg.Gain = g;
                     break;
                 case "dump_atlas": cfg.DumpAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
+                case "debug_camera": cfg.DebugCamera = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "layer": if (int.TryParse(val, out var ly) && ly >= 0 && ly <= 31) cfg.Layer = ly; break;
                 case "no_cull": cfg.NoCull = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "page_size": if (int.TryParse(val, out var ps) && ps >= 128 && ps <= 4096) cfg.PageSize = ps; break;

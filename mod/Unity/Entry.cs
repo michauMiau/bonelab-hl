@@ -140,6 +140,8 @@ public class Entry : MelonMod
         _dispatcher?.Run();
         AnimateMoving();
         EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
+        if (_config.DebugCamera)
+            CreateDebugCamera();
         ReportRenderState();
         if (_triggers.Count == 0)
             return;
@@ -270,13 +272,28 @@ public class Entry : MelonMod
                 continue;
             if (sc.rootCount > bestRoots) { bestRoots = sc.rootCount; best = sc; }
         }
-        if (best.name == _map.scene.name)
-            return;
         var roots = best.GetRootGameObjects();
-        if (roots.Length == 0)
+        LoggerInstance.Msg($"map scene '{_map.scene.name}', content scene '{best.name}' (roots {roots.Length})");
+        if (best.name == _map.scene.name || roots.Length == 0)
             return;
         _map.transform.SetParent(roots[0].transform, false);
         LoggerInstance.Msg($"attached the map under '{roots[0].name}' in scene '{best.name}'");
+    }
+
+    void CreateDebugCamera()
+    {
+        var go = new GameObject("HL1DebugCamera");
+        go.transform.SetParent(_map.transform, false);
+        var cam = go.AddComponent<Camera>();
+        cam.cullingMask = -1;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0f, 0f, 0f, 1f);
+        cam.fieldOfView = 90f;
+        cam.nearClipPlane = 0.05f;
+        cam.farClipPlane = 1000f;
+        cam.depth = -1;
+        go.transform.position = _bounds.center + new Vector3(0f, 6f, 0f);
+        LoggerInstance.Msg($"debug camera at {go.transform.position}, mask {cam.cullingMask}");
     }
 
     void HideHub()
@@ -392,12 +409,9 @@ public class Entry : MelonMod
         var moving = MovingEntityBuilder.Collect(bsp);
         var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
         var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics, _config.PageSize);
-        var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-        var content = PickContentScene(previous);
-        if (content.name != previous.name)
-            LoggerInstance.Msg($"active scene is '{previous.name}', content scene is '{content.name}'");
         _map = Unity.MapBuilder.Build(bsp, statics, atlas, null, LoggerInstance.Msg);
         _mapScene = _map.scene.name;
+        AttachToContentScene();
         _moving = MovingEntityBuilder.Build(bsp, meshes, moving, _map.transform, LoggerInstance.Msg);
 
         long tris = 0;
