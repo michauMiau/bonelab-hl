@@ -184,11 +184,15 @@ public class Entry : MelonMod
         var cam = Camera.main;
         var renderers = _map.GetComponentsInChildren<Renderer>(true);
         var enabled = 0;
+        var visible = 0;
         foreach (var r in renderers)
+        {
             if (r.enabled) enabled++;
+            if (r.isVisible) visible++;
+        }
         var c = cam is null ? Vector3.zero : cam.transform.position;
         LoggerInstance.Msg(
-            $"render state: {renderers.Length} renderers ({enabled} enabled), " +
+            $"render state: {renderers.Length} renderers ({enabled} enabled, {visible} visible), " +
             $"camera at {c}, map centre {_bounds.center} size {_bounds.size}, " +
             $"camera inside map: {_bounds.Contains(c)}");
     }
