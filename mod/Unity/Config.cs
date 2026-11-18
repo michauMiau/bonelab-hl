@@ -11,6 +11,7 @@ public sealed class Config
     public bool VerboseRig = false;
     public string GameDir = "";
     public bool HideHub = false;
+    public float OffsetY = 0f;
     public int PageSize = 1024;
     public bool NoCull = false;
     public int Layer = -1;
@@ -51,6 +52,7 @@ public sealed class Config
                 case "layer": if (int.TryParse(val, out var ly) && ly >= 0 && ly <= 31) cfg.Layer = ly; break;
                 case "no_cull": cfg.NoCull = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "page_size": if (int.TryParse(val, out var ps) && ps >= 128 && ps <= 4096) cfg.PageSize = ps; break;
+                case "offset_y": cfg.OffsetY = float.TryParse(val, out var oy) ? oy : 0f; break;
                 case "hide_hub": cfg.HideHub = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "game_dir": cfg.GameDir = val.Trim(); break;
                 case "verbose_rig": cfg.VerboseRig = val == "1" || val.ToLowerInvariant() == "true"; break;

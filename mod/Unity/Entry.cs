@@ -143,6 +143,8 @@ public class Entry : MelonMod
         AnimateMoving();
         if (_config.Teleport)
             EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
+        if (_config.OffsetY != 0f)
+            _map.transform.position += Vector3.up * _config.OffsetY;
         if (_config.DebugCamera && !_debugCamDone)
         {
             _debugCamDone = true;
