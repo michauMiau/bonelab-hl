@@ -40,7 +40,7 @@ public static class MeshBuilder
     public static int Built;
 
     public static string Stats() =>
-        $"faces built {Built}, dropped: model range {SkipModelRange}, texinfo {SkipNoTexinfo}, miptex {SkipNoMiptex}, degenerate {SkipDegenerate}, invisible {SkipInvisible}";
+        $"faces built {Built}, dropped: model range {SkipModelRange}, texinfo {SkipNoTexinfo}, miptex {SkipNoMiptex}, degenerate {SkipDegenerate}, invisible {SkipInvisible}, transparent texels {HL1MapLoader.Unity.BakedAtlasBuilder.TransparentTexels}";
 
     public static List<FaceMesh> BuildAll(BspFile bsp)
     {

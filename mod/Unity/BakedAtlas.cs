@@ -31,6 +31,8 @@ public sealed class BakedAtlas
 public static class BakedAtlasBuilder
 {
     public static bool DebugMarkers;
+    public static int TransparentTexels;
+    public static int TransparentFaces;
     public static float Gain = 1f;
     public static float Gamma = 1f;
     public static int UnresolvedTexture;
@@ -141,7 +143,9 @@ public static class BakedAtlasBuilder
                 var s = rx + xx;
                 var six = ((s % tw) + tw) % tw;
                 var bi = (tix * tw + six) * 3;
-                var alpha = IsTransparent(tex, tix * tw + six) ? (byte)0 : (byte)255;
+                var tr = IsTransparent(tex, tix * tw + six);
+                if (tr) TransparentTexels++;
+                var alpha = tr ? (byte)0 : (byte)255;
                 var luxS = Math.Clamp((int)MathF.Floor(s / 16f) - los, 0, lw - 1);
                 var li = (luxT * lw + luxS) * 3;
                 var dst = ((py + yy) * page.Size + (px + xx)) * 4;
