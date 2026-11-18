@@ -38,7 +38,7 @@ public static class MapBuilder
             if (ApplySurfaces)
             if (ApplySurfaces && page.Rects.Count > 0)
                 Unity.SurfaceMapper.Apply(mf, meshes[page.Rects[0].MeshIndex].Texture, log);
-            col.sharedMesh = mesh;
+            col.sharedMesh = ColliderMesh != null ? ColliderMesh : mesh;
             if (page == atlas.Pages[0])
             {
                 LogPageStats(page, log);
@@ -90,6 +90,28 @@ public static class MapBuilder
     public static bool DumpAtlas;
     public static bool NoCull;
     public static int RenderLayer = -1;
+    public static Mesh ColliderMesh;
+
+    static Mesh BuildCollider(Il2CppSystem.Collections.Generic.List<Vector3> verts,
+        Il2CppSystem.Collections.Generic.List<Vector3> normals,
+        Il2CppSystem.Collections.Generic.List<int> tris, string name)
+    {
+        var both = new Il2CppSystem.Collections.Generic.List<int>(tris.Count * 2);
+        foreach (var t in tris)
+            both.Add(t);
+        for (var i = 0; i + 2 < tris.Count; i += 3)
+        {
+            both.Add(tris[i]);
+            both.Add(tris[i + 2]);
+            both.Add(tris[i + 1]);
+        }
+        var m = new Mesh { name = name };
+        m.SetVertices(verts);
+        m.SetNormals(normals);
+        m.SetTriangles(both, 0);
+        m.RecalculateBounds();
+        return m;
+    }
     public static bool ApplySurfaces;
     public static bool FlipV = true;
     public static bool FlipWinding = true;
@@ -190,6 +212,7 @@ public static class MapBuilder
         mesh.SetUVs(0, uvs);
         mesh.SetNormals(normals);
         mesh.SetTriangles(tris, 0);
+        ColliderMesh = BuildCollider(verts, normals, tris, mesh.name + "_col");
         if (NoCull)
             mesh.bounds = new Bounds(new Vector3(0f, 0f, 0f), new Vector3(100000f, 100000f, 100000f));
         else
