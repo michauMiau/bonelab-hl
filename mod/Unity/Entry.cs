@@ -93,6 +93,7 @@ public class Entry : MelonMod
         MapBuilder.NoCull = _config.NoCull;
         MapBuilder.RenderLayer = _config.Layer;
         EntityPlacer.Enabled = _config.Teleport;
+        MapBuilder.ApplySurfaces = _config.Surfaces;
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");
@@ -115,6 +116,7 @@ public class Entry : MelonMod
 
         if (!Directory.Exists(_mapDir))
             return;
+        Unity.SurfaceMapper.LogAvailable(LoggerInstance.Msg);
         LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg, UnloadMap);
         if (!_config.AutoLoad)
             return;

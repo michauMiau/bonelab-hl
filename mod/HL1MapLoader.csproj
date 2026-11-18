@@ -20,6 +20,7 @@
     <Reference Include="0Harmony"><HintPath>$(BonelabDir)/MelonLoader/net6/0Harmony.dll</HintPath></Reference>
     <Reference Include="Il2CppInterop.Common"><HintPath>$(BonelabDir)/MelonLoader/net6/Il2CppInterop.Common.dll</HintPath></Reference>
     <Reference Include="Il2CppInterop.Runtime"><HintPath>$(BonelabDir)/MelonLoader/net6/Il2CppInterop.Runtime.dll</HintPath></Reference>
+    <Reference Include="Il2CppSLZ.Marrow"><HintPath>/home/truenas_admin/bonelab/BONELAB/MelonLoader/Il2CppAssemblies/Il2CppSLZ.Marrow.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BoneLib"><HintPath>$(BonelabDir)/Mods/BoneLib.dll</HintPath></Reference>
     <Reference Include="Il2CppAssemblies"><HintPath>$(BonelabDir)/MelonLoader/Il2CppAssemblies</HintPath></Reference>
   </ItemGroup>

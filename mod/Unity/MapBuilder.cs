@@ -35,6 +35,9 @@ public static class MapBuilder
             mat.SetFloat("_ZWrite", 1f);
             mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
+            if (ApplySurfaces)
+            if (ApplySurfaces && page.Rects.Count > 0)
+                Unity.SurfaceMapper.Apply(mf, meshes[page.Rects[0].MeshIndex].Texture, log);
             col.sharedMesh = mesh;
             if (page == atlas.Pages[0])
             {
@@ -87,6 +90,7 @@ public static class MapBuilder
     public static bool DumpAtlas;
     public static bool NoCull;
     public static int RenderLayer = -1;
+    public static bool ApplySurfaces;
     public static string DumpDir = "";
 
     public static string UvRange(Mesh mesh)
