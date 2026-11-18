@@ -140,7 +140,8 @@ public class Entry : MelonMod
     {
         _dispatcher?.Run();
         AnimateMoving();
-        EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
+        if (_config.Teleport)
+            EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
         if (_config.DebugCamera && !_debugCamDone)
         {
             _debugCamDone = true;
