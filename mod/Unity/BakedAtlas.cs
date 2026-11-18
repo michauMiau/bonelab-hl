@@ -91,6 +91,8 @@ public static class BakedAtlasBuilder
             }
             var mesh = meshes[meshIndex];
             BakeInto(page, mesh, textures[mesh.Texture], rx, ry, x0, y0, w, h);
+            if (DebugMarkers)
+                MarkRect(page, x0, y0, w, h);
             page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx, TexY = ry });
             atlas.PixelCount += (long)w * h;
             x0 += w;
@@ -162,6 +164,24 @@ public static class BakedAtlasBuilder
         var m = float.MinValue;
         foreach (var v in a) if (v > m) m = v;
         return m;
+    }
+
+    static void MarkRect(Page page, int x0, int y0, int w, int h)
+    {
+        void Put(int x, int y, byte r, byte g, byte b)
+        {
+            if (x < 0 || y < 0 || x >= page.Size || y >= page.Size) return;
+            var i = (y * page.Size + x) * 3;
+            page.Pixels[i] = r; page.Pixels[i + 1] = g; page.Pixels[i + 2] = b;
+        }
+        for (var y = 0; y < Math.Min(10, h); y++)
+            for (var x = 0; x < Math.Min(10, w); x++)
+                Put(x0 + x, y0 + y, 255, 255, 255);
+        for (var y = Math.Max(0, h - 10); y < h; y++)
+            for (var x = Math.Max(0, w - 10); x < w; x++)
+                Put(x0 + x, y0 + y, 0, 0, 0);
+        for (var i = 0; i < Math.Min(w, h); i += 2)
+            Put(x0 + i, y0 + i, 255, 0, 0);
     }
 
     static void DrawMarkers(BakedAtlas atlas)
