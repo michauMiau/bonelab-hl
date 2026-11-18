@@ -315,19 +315,26 @@ public class Entry : MelonMod
     {
         if (!_config.HideHub)
             return;
-        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
         var hidden = 0;
-        foreach (var root in scene.GetRootGameObjects())
+        for (var i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
         {
-            if (root == _map)
+            var sc = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+            if (!sc.isLoaded)
                 continue;
-            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            foreach (var root in sc.GetRootGameObjects())
             {
-                r.enabled = false;
-                hidden++;
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.transform == _map.transform || r.transform.IsChildOf(_map.transform))
+                        continue;
+                    if (!r.enabled)
+                        continue;
+                    r.enabled = false;
+                    hidden++;
+                }
             }
         }
-        LoggerInstance.Msg($"hide_hub: {hidden} renderers disabled in {scene.name}");
+        LoggerInstance.Msg($"hide_hub: {hidden} renderers disabled across {UnityEngine.SceneManagement.SceneManager.sceneCount} scenes");
     }
 
     void LoadWads()
