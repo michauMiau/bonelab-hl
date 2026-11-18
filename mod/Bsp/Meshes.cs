@@ -39,6 +39,8 @@ public static class MeshBuilder
     public static int SkipModelRange;
     public static int Built;
 
+    public static string Skipped() => "skipped textures: " + string.Join(", ", SkippedTex);
+
     public static string Stats() =>
         $"faces built {Built}, dropped: model range {SkipModelRange}, texinfo {SkipNoTexinfo}, miptex {SkipNoMiptex}, degenerate {SkipDegenerate}, invisible {SkipInvisible}, transparent texels {HL1MapLoader.Unity.BakedAtlasBuilder.TransparentTexels}";
 
