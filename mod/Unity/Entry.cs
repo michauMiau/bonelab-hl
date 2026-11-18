@@ -155,6 +155,8 @@ public class Entry : MelonMod
 
     public override void OnLateUpdate()
     {
+        if (_config is null)
+            return;
         try
         {
             OnLateUpdateSafe();
@@ -175,7 +177,7 @@ public class Entry : MelonMod
             if (_surfaceProbe == 900)
                 Unity.SurfaceMapper.LogAvailable(LoggerInstance.Msg);
         }
-        if (_map == null && _config.AutoLoad && _lastMap != null && !_rebuilding)
+        if (_map == null && _config != null && _config.AutoLoad && _lastMap != null && !_rebuilding)
         {
             _rebuilding = true;
             LoggerInstance.Msg("map is gone, rebuilding");
