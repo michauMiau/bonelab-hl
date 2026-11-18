@@ -94,6 +94,9 @@ public class Entry : MelonMod
         MapBuilder.RenderLayer = _config.Layer;
         EntityPlacer.Enabled = _config.Teleport;
         MapBuilder.ApplySurfaces = _config.Surfaces;
+        MapBuilder.FlipV = _config.FlipV;
+        MapBuilder.FlipWinding = _config.FlipWinding;
+        MapBuilder.FlipU = _config.FlipU;
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");
@@ -180,10 +183,12 @@ public class Entry : MelonMod
     public override void OnUpdate()
     {
         _dispatcher?.Run();
+        if (_map == null)
+            return;
         AnimateMoving();
         if (_config.Teleport)
             EntityPlacer.TryApplySpawn(LoggerInstance.Msg);
-        if (_config.OffsetY != 0f)
+        if (_config.OffsetY != 0f && _map != null)
             _map.transform.position += Vector3.up * _config.OffsetY;
         if (_config.DebugCamera && !_debugCamDone)
         {

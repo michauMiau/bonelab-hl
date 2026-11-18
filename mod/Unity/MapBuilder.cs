@@ -91,6 +91,9 @@ public static class MapBuilder
     public static bool NoCull;
     public static int RenderLayer = -1;
     public static bool ApplySurfaces;
+    public static bool FlipV = true;
+    public static bool FlipWinding = true;
+    public static bool FlipU = true;
     public static string DumpDir = "";
 
     public static string UvRange(Mesh mesh)
@@ -164,11 +167,15 @@ public static class MapBuilder
             if (n < 3) continue;
             var baseIndex = verts.Count;
             var normal = ToUnityDir(m.PlaneNormal);
-            var flip = NeedsFlip(m);
+            var flip = FlipWinding ^ NeedsFlip(m);
             for (var i = 0; i < n; i++)
             {
                 verts.Add(ToUnityPoint(m.Positions[i]));
-                uvs.Add(new UnityEngine.Vector2((r.X + (m.S[i] - r.TexX)) / page.Size, (r.Y + (m.T[i] - r.TexY)) / page.Size));
+                var u = FlipU ? (r.X + r.Width - (m.S[i] - r.TexX)) / page.Size
+                              : (r.X + (m.S[i] - r.TexX)) / page.Size;
+                var v = FlipV ? (r.Y + r.Height - (m.T[i] - r.TexY)) / page.Size
+                              : (r.Y + (m.T[i] - r.TexY)) / page.Size;
+                uvs.Add(new UnityEngine.Vector2(u, v));
                 normals.Add(normal);
             }
             for (var i = 1; i + 1 < n; i++)

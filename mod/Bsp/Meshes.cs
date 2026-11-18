@@ -34,11 +34,12 @@ public static class MeshBuilder
     public static int SkipNoTexinfo;
     public static int SkipNoMiptex;
     public static int SkipDegenerate;
+    public static int SkipInvisible;
     public static int SkipModelRange;
     public static int Built;
 
     public static string Stats() =>
-        $"faces built {Built}, dropped: model range {SkipModelRange}, texinfo {SkipNoTexinfo}, miptex {SkipNoMiptex}, degenerate {SkipDegenerate}";
+        $"faces built {Built}, dropped: model range {SkipModelRange}, texinfo {SkipNoTexinfo}, miptex {SkipNoMiptex}, degenerate {SkipDegenerate}, invisible {SkipInvisible}";
 
     public static List<FaceMesh> BuildAll(BspFile bsp)
     {
@@ -47,6 +48,12 @@ public static class MeshBuilder
             all.AddRange(BuildModel(bsp, mi));
         Reconcile(bsp, all);
         return all;
+    }
+
+    static bool SkipTexture(string name)
+    {
+        var n = name.ToLowerInvariant();
+        return n == "aaatrigger" || n == "skip" || n == "hint";
     }
 
     public static List<FaceMesh> BuildModel(BspFile bsp, int modelIndex)
@@ -75,6 +82,11 @@ public static class MeshBuilder
                 continue;
             }
             var tex = bsp.Miptexes[ti.Miptex];
+            if (SkipTexture(tex.Name))
+            {
+                SkipInvisible++;
+                continue;
+            }
 
             var idx = FaceVertexIndices(bsp, face);
             if (idx.Count < 3)
