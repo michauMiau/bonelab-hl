@@ -26,6 +26,7 @@ public static class EntityPlacer
     }
 
     public static (Vector3 pos, Quaternion rot)? PendingSpawn { get; private set; }
+    public static bool Enabled = true;
     static bool _waited;
     static int _failCount;
 
@@ -37,6 +38,8 @@ public static class EntityPlacer
 
     public static void TryApplySpawn(System.Action<string> log)
     {
+        if (!Enabled)
+            return;
         var pending = PendingSpawn;
         if (pending is null)
             return;
