@@ -20,6 +20,8 @@ public sealed class HlAvatar
     public int CurrentSequence = -1;
     public float Playback;
     public static bool FlipV = false;
+    public static int Body;
+    public static int Skin;
     public float UnitScale = 0.0254f;
     public static bool UseSkinning = true;
     public static bool HitboxesEnabled = true;
@@ -56,12 +58,18 @@ public sealed class HlAvatar
 
         var renderers = new List<SkinnedMeshRenderer>();
         for (var bp = 0; bp < file.Bodyparts.Count; bp++)
-        for (var m = 0; m < file.Bodyparts[bp].Models.Count; m++)
         {
-            var part = file.Bodyparts[bp].Models[m];
+            var bodypart = file.Bodyparts[bp];
+            // Half-Life picks one model per bodypart: (body / base) % nummodels
+            var count = bodypart.Models.Count;
+            var index = count > 0 ? (Body / bodypart.Base) % count : 0;
+            if (index < 0 || index >= count)
+                index = 0;
+            var part = bodypart.Models[index];
+            log?.Invoke($"bodypart {bp} '{bodypart.Name}': model {index}/{count} ({part.Name})");
             if (part.Meshes.Count == 0 || part.Vertices.Count == 0)
                 continue;
-            var renderer = BuildModel(file, part, bones, root.transform, shader, bp, m, log);
+            var renderer = BuildModel(file, part, bones, root.transform, shader, bp, index, log);
             if (renderer != null)
                 renderers.Add(renderer);
         }
@@ -88,7 +96,17 @@ public sealed class HlAvatar
         foreach (var sm in part.Meshes)
         {
             var start = verts.Count;
-            var tex = sm.SkinRef >= 0 && sm.SkinRef < file.Textures.Count ? file.Textures[sm.SkinRef] : null;
+            var skinIndex = sm.SkinRef;
+            if (file.NumSkinRef > 0)
+            {
+                var family = Skin % Math.Max(1, file.NumSkinFamilies);
+                var at = family * file.NumSkinRef + sm.SkinRef;
+                if (at >= 0 && at < file.SkinRefTable.Length)
+                    skinIndex = file.SkinRefTable[at];
+            }
+            if (skinIndex < 0 || skinIndex >= file.Textures.Count)
+                skinIndex = 0;
+            var tex = skinIndex < file.Textures.Count ? file.Textures[skinIndex] : null;
             var tw = tex is { Width: > 0 } ? tex.Width : 1;
             var th = tex is { Height: > 0 } ? tex.Height : 1;
             for (var i = 0; i < sm.FlatVerts.Count; i++)
@@ -101,11 +119,11 @@ public sealed class HlAvatar
                 uvs.Add(new Vector2(uv.X / tw, FlipV ? 1f - uv.Y / th : uv.Y / th));
                 boneIdx.Add(sm.FlatBones[i]);
             }
-            if (!skinTris.TryGetValue(sm.SkinRef, out var list))
+            if (!skinTris.TryGetValue(skinIndex, out var list))
             {
                 list = new Il2CppSystem.Collections.Generic.List<int>();
-                skinTris[sm.SkinRef] = list;
-                skinOrder.Add(sm.SkinRef);
+                skinTris[skinIndex] = list;
+                skinOrder.Add(skinIndex);
             }
             foreach (var t in sm.Triangles)
                 list.Add(t + start);

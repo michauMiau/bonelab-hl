@@ -126,6 +126,8 @@ public class Entry : MelonMod
         LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg, UnloadMap, () => { if (_lastMap != null) LoadMap(_lastMap); });
         HlAvatar.UseSkinning = _config.HlSkin;
         HlAvatar.FlipV = _config.HlFlipV;
+        HlAvatar.Body = _config.HlBodyValue;
+        HlAvatar.Skin = _config.HlSkinValue;
         HlAvatar.HitboxesEnabled = _config.HlHitboxes;
         HlSpawner.Init(_config.ModelsDir, LoggerInstance.Msg);
         HlSpawner.BuildMenu(LoggerInstance.Msg);

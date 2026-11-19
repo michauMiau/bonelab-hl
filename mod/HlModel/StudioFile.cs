@@ -65,6 +65,7 @@ public sealed class StudioModelPart
 public sealed class StudioBodypart
 {
     public string Name = "";
+    public int Base = 1;
     public readonly List<StudioModelPart> Models = new();
 }
 
@@ -89,6 +90,11 @@ public sealed class StudioFile
     public Vector3 EyePosition;
     public Vector3 Min, Max, BbMin, BbMax;
     public int Flags;
+    public int Body;
+    public int Skin;
+    public short[] SkinRefTable = Array.Empty<short>();
+    public int NumSkinRef;
+    public int NumSkinFamilies;
     public readonly List<StudioBone> Bones = new();
     public readonly List<StudioSequence> Sequences = new();
     public readonly List<StudioBodypart> Bodyparts = new();
@@ -219,9 +225,12 @@ public sealed class StudioFile
             f.Textures.Add(t);
         }
 
-        var skinRef = new short[Math.Max(0, numSkinRef)];
-        for (var i = 0; i < numSkinRef; i++)
+        var skinRef = new short[Math.Max(0, numSkinRef * Math.Max(1, numSkinFamilies))];
+        for (var i = 0; i < skinRef.Length; i++)
             skinRef[i] = (short)U16(texSource, skinIndex + i * 2);
+        f.SkinRefTable = skinRef;
+        f.NumSkinRef = numSkinRef;
+        f.NumSkinFamilies = numSkinFamilies;
 
         for (var i = 0; i < numBodyparts; i++)
         {
@@ -232,6 +241,7 @@ public sealed class StudioFile
             };
             var numModels = I32(data, o + 64);
             var baseIndex = I32(data, o + 68);
+            bp.Base = baseIndex > 0 ? baseIndex : 1;
             var modelIndex = I32(data, o + 72);
             for (var m = 0; m < numModels; m++)
             {
@@ -259,9 +269,8 @@ public sealed class StudioFile
                         SkinRef = I32(data, ko + 8),
                     };
                     var triIndex = I32(data, ko + 4);
-                    var skin = skinRef.Length > 0 && mesh.SkinRef >= 0 && mesh.SkinRef < skinRef.Length
-                        ? skinRef[mesh.SkinRef] : mesh.SkinRef;
-                    mesh.SkinRef = skin;
+                    if (skinRef.Length > 0 && mesh.SkinRef >= 0 && mesh.SkinRef < numSkinRef)
+                        mesh.SkinRef = skinRef[mesh.SkinRef];
                     DecodeTriangles(data, triIndex, mesh, vertInfo);
                     part.Meshes.Add(mesh);
                 }
