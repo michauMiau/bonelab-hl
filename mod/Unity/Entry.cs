@@ -451,6 +451,15 @@ public class Entry : MelonMod
                     r.enabled = false;
                     hidden++;
                 }
+                foreach (var c in root.GetComponentsInChildren<Collider>(true))
+                {
+                    if (c.transform == _map.transform || c.transform.IsChildOf(_map.transform))
+                        continue;
+                    if (!c.enabled)
+                        continue;
+                    c.enabled = false;
+                    hidden++;
+                }
             }
         }
         LoggerInstance.Msg($"hide_hub: {hidden} renderers disabled across {UnityEngine.SceneManagement.SceneManager.sceneCount} scenes");
