@@ -1,10 +1,37 @@
 # HL1 Map Loader - drop this next to UserData as HL1MapLoader.cfg
 # Half-Life install root (the directory that contains valve/)
 game_dir = Z:\steam\steamapps\common\Half-Life
-auto_load = true
-load_map =
-scale = 0.0254
-teleport = true
-hide_hub = false
+
+auto_load = true          # build the map on scene load
+load_map = c1a1           # .bsp name inside game_dir/maps
+scale = 0.0254            # metres per Hammer unit
+teleport = true           # put the player on info_player_start
+
+# HL model spawning (optional)
+models =                  # folder with .mdl files
+auto_spawn =              # spawn one by file name at start
+hl_skin = true
+hl_hitboxes = true
+
+# The hub scene carries its own ambience. These turn it off.
+hide_hub = false          # hide/mute the hub scene, its fog and ambience
+show_triggers = false     # render aaatrigger faces so the volumes are visible
+
+# Texture orientation, in case a map needs the other way
+flip_u = true
+flip_v = false
+flip_winding = false
+
+# Lighting and geometry
+gamma = 2.2
+surfaces = false
+offset_y = 0              # lift the map, metres
+layer = -1                # Unity layer for the map, -1 = leave alone
+no_cull = false           # leave the mesh double sided
+
+# Debug
+debug_camera = false
+debug_atlas = false       # paint orientation markers into the atlas
+dump_atlas = false        # write the atlas pages to disk
 verbose_rig = false
-page_size = 1024      # atlas page edge, 128..4096
+page_size = 1024          # atlas page edge, 128..4096
