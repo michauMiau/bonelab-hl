@@ -80,6 +80,33 @@ Below that, the state-machine mapping is mechanical once a character exists:
 `BaseEnemyConfig` is a data asset, so an HL1 monster becomes a config plus a
 couple of `UsageSettings`.
 
+## Status (2026-11-19)
+
+The body problem is solved on our side: `mod/HlModel/HlAvatar.cs` builds a real
+bone hierarchy from `mstudiobone_t` and skins the studio mesh onto it with a
+`SkinnedMeshRenderer`, and `mod/HlModel/HlNpc.cs` adds the kinematic body,
+hitboxes, health and damage. So "port the AI" now means the logic against our
+avatar, not a Marrow puppet.
+
+Ported so far:
+
+- `mod/HlModel/HlMonsterBrain.cs` - `GetIdealState()` is a line-by-line port of
+  `dlls/monsterstate.cpp` (IDLE -> ALERT on damage/sound, -> COMBAT on enemy;
+  ALERT -> COMBAT on sight; COMBAT -> ALERT when the enemy is gone; DEAD sticky).
+- Senses: `Look()` is distance + view cone + `Physics.Raycast` LOS; `Listen()`
+  is the player as the sound source.
+- Per-species behaviour from `scientist.cpp` / `barney.cpp` / `zombie.cpp`:
+  scientist flees (no attack), barney/hgrunt are ranged, zombie/headcrab/houndeye
+  are melee.
+- Movement is kinematic `Rigidbody.MovePosition` with 45 deg whisker avoidance.
+- `mod/Unity/HlNpcSpawner.cs` spawns one NPC per `monster_*` entity, reading
+  `origin`, `angle`, `body`, `skin`, `health`, `targetname` from the BSP.
+
+Still open: `scripted_sequence` (walk a node path, play a named sequence),
+`info_node` pathfinding (c1a0 has 32 nodes), squad/schdeule behaviour, and the
+player-damage hook (`Il2CppSLZ.Marrow.Player_Health.TAKEDAMAGE(float)`, resolved
+by reflection because BoneLib does the same through Harmony).
+
 ## Source
 
 Type and member names above were read out of the generated

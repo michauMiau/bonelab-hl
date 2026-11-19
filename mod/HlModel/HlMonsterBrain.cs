@@ -79,6 +79,9 @@ public sealed class HlMonsterBrain
     public float TurnSpeed = 220f;
 
     public bool Ranged;
+    public HL1MapLoader.Bsp.NodeGraph Graph;
+    System.Collections.Generic.List<Vector3> Path;
+    int PathIndex;
 
     public HlMonsterBrain(HlNpc npc, HlMonsterKind kind)
     {
@@ -307,7 +310,12 @@ public sealed class HlMonsterBrain
                 Turn(yaw, dt);
                 var stop = Ranged ? AttackRange * 0.75f : AttackRange * 0.6f;
                 if (!arrived && dist > stop)
-                    MoveForward(dt);
+                {
+                    if (Kind == HlMonsterKind.Scientist)
+                        MoveBackward(dt);
+                    else if (!StepAlongPath(dt, target))
+                        MoveForward(dt);
+                }
                 else if (Kind == HlMonsterKind.Scientist)
                     MoveBackward(dt);
                 if (AttackCooldown <= 0f && dist <= AttackRange && Mathf.Abs(AngleDelta(yaw)) < 35f)
@@ -336,6 +344,48 @@ public sealed class HlMonsterBrain
             return;
         log?.Invoke($"{Npc.Classname}[{Npc.TargetName}] hits player for {AttackDamage}");
         PlayerHurt?.Invoke(AttackDamage, player);
+    }
+
+    /// <summary>Follow the node-graph path when the straight line is blocked.</summary>
+    bool StepAlongPath(float dt, Vector3 target)
+    {
+        if (Graph is null || Graph.Empty)
+            return false;
+        var direct = !Physics.Raycast(Npc.Transform.position + Vector3.up * 0.5f,
+                                      (target - Npc.Transform.position).normalized,
+                                      (target - Npc.Transform.position).magnitude,
+                                      ~0, QueryTriggerInteraction.Ignore);
+        if (direct)
+        {
+            Path = null;
+            return false;
+        }
+        if (Path is null || PathIndex >= Path.Count)
+        {
+            Path = Graph.FindPath(Npc.Transform.position, target);
+            PathIndex = 0;
+            if (Path.Count == 0)
+                return false;
+        }
+        var node = Path[PathIndex];
+        var to = node - Npc.Transform.position;
+        to.y = 0f;
+        if (to.magnitude < 0.5f)
+        {
+            PathIndex++;
+            if (PathIndex >= Path.Count)
+            {
+                Path = null;
+                return false;
+            }
+            node = Path[PathIndex];
+            to = node - Npc.Transform.position;
+            to.y = 0f;
+        }
+        var yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+        Turn(yaw, dt);
+        Move(to.normalized, dt);
+        return true;
     }
 
     void Turn(float yaw, float dt)

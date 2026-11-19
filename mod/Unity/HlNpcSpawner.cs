@@ -42,6 +42,9 @@ public static class HlNpcSpawner
         _parent = null;
     }
 
+    /// <summary>Set by Entry: the info_node graph used for pathing.</summary>
+    public static HL1MapLoader.Bsp.NodeGraph Graph;
+
     /// <summary>Set by Entry: what happens when a monster lands a hit.</summary>
     public static Action<float, Vector3> OnPlayerHurt;
 
@@ -158,7 +161,8 @@ public static class HlNpcSpawner
 
             npc.Brain = new HlMonsterBrain(npc, HlMonsterBrain.KindFor(classname, model))
             {
-                PlayerHurt = OnPlayerHurt
+                PlayerHurt = OnPlayerHurt,
+                Graph = Graph
             };
             _live.Add(npc);
             return true;
