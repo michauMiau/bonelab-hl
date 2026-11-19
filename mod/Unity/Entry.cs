@@ -428,6 +428,26 @@ public class Entry : MelonMod
             }
         }
         LoggerInstance.Msg($"hide_hub: {hidden} renderers disabled across {UnityEngine.SceneManagement.SceneManager.sceneCount} scenes");
+
+        LoggerInstance.Msg($"hide_hub: fog was {UnityEngine.RenderSettings.fog}");
+        UnityEngine.RenderSettings.fog = false;
+
+        var audio = 0;
+        foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneByName("scene_Menu_VoidG114").GetRootGameObjects())
+        {
+            if (!root.name.StartsWith("//-----", System.StringComparison.Ordinal))
+                continue;
+            LoggerInstance.Msg($"hide_hub: group {root.name}");
+            foreach (var a in root.GetComponentsInChildren<AudioSource>(true))
+            {
+                if (!a.isPlaying)
+                    continue;
+                a.Stop();
+                a.mute = true;
+                audio++;
+            }
+        }
+        LoggerInstance.Msg($"hide_hub: {audio} ambience sources stopped");
     }
 
     void LoadWads()
