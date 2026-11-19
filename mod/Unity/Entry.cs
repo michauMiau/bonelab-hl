@@ -424,6 +424,21 @@ public class Entry : MelonMod
         LoggerInstance.Msg($"top-down camera at {top}, ortho {cam.orthographicSize}, map {rb.center} size {rb.size}");
     }
 
+    bool IsOurs(Transform t)
+    {
+        if (t is null)
+            return false;
+        if (_map != null && (t == _map.transform || t.IsChildOf(_map.transform)))
+            return true;
+        var hl = HlSpawner.Root;
+        if (hl != null && (t == hl || t.IsChildOf(hl)))
+            return true;
+        var rig = Player.RigManager;
+        if (rig != null && (t == rig.transform || t.IsChildOf(rig.transform)))
+            return true;
+        return false;
+    }
+
     static System.Collections.Generic.IEnumerable<UnityEngine.SceneManagement.Scene> EnumerateScenes()
     {
         for (var i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
@@ -444,7 +459,7 @@ public class Entry : MelonMod
             {
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r.transform == _map.transform || r.transform.IsChildOf(_map.transform))
+                    if (IsOurs(r.transform))
                         continue;
                     if (!r.enabled)
                         continue;
@@ -453,7 +468,7 @@ public class Entry : MelonMod
                 }
                 foreach (var c in root.GetComponentsInChildren<Collider>(true))
                 {
-                    if (c.transform == _map.transform || c.transform.IsChildOf(_map.transform))
+                    if (IsOurs(c.transform))
                         continue;
                     if (!c.enabled)
                         continue;
@@ -473,7 +488,7 @@ public class Entry : MelonMod
                 {
                     if (!r.enabled || !r.gameObject.activeInHierarchy)
                         continue;
-                    if (r.transform == _map.transform || r.transform.IsChildOf(_map.transform))
+                    if (IsOurs(r.transform))
                         continue;
                     LoggerInstance.Msg($"hide_hub: still visible {sc.name}/{root.name} {r.name} size {r.bounds.size}");
                 }

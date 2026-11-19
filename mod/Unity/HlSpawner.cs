@@ -31,6 +31,7 @@ public static class HlSpawner
     }
 
     public static string Dir => _dir;
+    public static Transform Root => _parent;
 
     public static string[] ListModels()
     {
