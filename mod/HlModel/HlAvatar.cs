@@ -21,6 +21,8 @@ public sealed class HlAvatar
     public float Playback;
     public bool FlipV = true;
     public float UnitScale = 0.0254f;
+    public static bool UseSkinning = true;
+    public static bool HitboxesEnabled = true;
 
     readonly System.Numerics.Vector3[] _pos;
     readonly System.Numerics.Quaternion[] _quat;
@@ -65,7 +67,7 @@ public sealed class HlAvatar
         }
 
         var avatar = new HlAvatar(file, root, bones, renderers.ToArray());
-        if (hitboxes)
+        if (hitboxes && HitboxesEnabled)
             avatar.CreateHitboxes(log);
         if (file.Sequences.Count > 0)
             avatar.SetPose(0, 0f);
@@ -93,8 +95,8 @@ public sealed class HlAvatar
             {
                 var vi = sm.FlatVerts[i];
                 var ni = sm.FlatNormals[i];
-                verts.Add(UnityVec(vi >= 0 && vi < part.Vertices.Count ? part.Vertices[vi] : System.Numerics.Vector3.Zero));
-                norms.Add(UnityVec(ni >= 0 && ni < part.Normals.Count ? part.Normals[ni] : System.Numerics.Vector3.UnitY));
+                verts.Add(new Vector3(part.Vertices[vi].X, part.Vertices[vi].Y, part.Vertices[vi].Z));
+                norms.Add(new Vector3(part.Normals[ni].X, part.Normals[ni].Y, part.Normals[ni].Z));
                 var uv = sm.FlatUVs[i];
                 uvs.Add(new Vector2(uv.X / tw, FlipVFor(tex) ? 1f - uv.Y / th : uv.Y / th));
                 boneIdx.Add(sm.FlatBones[i]);
@@ -117,46 +119,63 @@ public sealed class HlAvatar
         mesh.SetVertices(verts);
         mesh.SetNormals(norms);
         mesh.SetUVs(0, uvs);
+        mesh.subMeshCount = skinOrder.Count;
         for (var i = 0; i < skinOrder.Count; i++)
         {
             var tris = skinTris[skinOrder[i]];
-            if (tris.Count > 0)
-                mesh.SetTriangles(tris, i);
+            mesh.SetTriangles(tris, i);
         }
+        var bind = new Matrix4x4[bones.Length];
+        for (var i = 0; i < bind.Length; i++)
+            bind[i] = Matrix4x4.identity;
+        mesh.bindposes = bind;
         var perVertex = new NativeArray<byte>(boneIdx.Count, Allocator.Temp);
         var weights = new NativeArray<BoneWeight1>(boneIdx.Count, Allocator.Temp);
         for (var i = 0; i < boneIdx.Count; i++)
         {
             perVertex[i] = 1;
-            weights[i] = new BoneWeight1 { boneIndex = boneIdx[i], weight = 1f };
+            var bi = boneIdx[i];
+            if (bi < 0 || bi >= bones.Length)
+                bi = 0;
+            weights[i] = new BoneWeight1 { boneIndex = bi, weight = 1f };
         }
         mesh.SetBoneWeights(perVertex, weights);
         perVertex.Dispose();
         weights.Dispose();
-        var bind = new Matrix4x4[bones.Length];
-        for (var i = 0; i < bind.Length; i++)
-            bind[i] = Matrix4x4.identity;
-        mesh.bindposes = bind;
-        mesh.RecalculateBounds();
+        mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1000f);
 
         var go = new GameObject($"HLModel bp{bp} m{model}");
         go.transform.SetParent(parent, false);
         var mf = go.AddComponent<MeshFilter>();
         mf.sharedMesh = mesh;
-        var mr = go.AddComponent<SkinnedMeshRenderer>();
-        mr.bones = bones;
-        mr.rootBone = bones.Length > 0 ? bones[0] : go.transform;
-        mr.updateWhenOffscreen = true;
         var mats = new Material[skinOrder.Count];
         for (var i = 0; i < skinOrder.Count; i++)
         {
             mats[i] = new Material(shader) { name = $"HLMat bp{bp} m{model} s{skinOrder[i]}" };
             var skin = skinOrder[i];
             if (skin >= 0 && skin < file.Textures.Count && file.Textures[skin].Rgba.Length > 0)
-                mats[i].SetTexture("_MainTex", BuildTexture(file.Textures[skin]));
+            {
+                var tex = BuildTexture(file.Textures[skin]);
+                foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
+                    mats[i].SetTexture(prop, tex);
+            }
         }
+        if (!UseSkinning)
+        {
+            var plain = go.AddComponent<MeshRenderer>();
+            plain.materials = mats;
+            log?.Invoke($"HLModel bp{bp} m{model}: {verts.Count} verts (unskinned), {skinOrder.Count} skins");
+            return null;
+        }
+        var mr = go.AddComponent<SkinnedMeshRenderer>();
+        mr.sharedMesh = mesh;
+        mr.bones = bones;
+        mr.rootBone = bones.Length > 0 ? bones[0] : go.transform;
+        mr.updateWhenOffscreen = true;
         mr.materials = mats;
         log?.Invoke($"HLModel bp{bp} m{model}: {verts.Count} verts, {skinOrder.Count} skins, " +
+                    $"submeshes={mesh.subMeshCount} idx={mesh.triangles.Length} " +
+                    $"mats={mats.Length} shader={mats[0].shader?.name} tex={mats[0].mainTexture?.name} " +
                     string.Join(",", skinOrder));
         return mr;
     }
@@ -182,8 +201,6 @@ public sealed class HlAvatar
         return tex;
     }
 
-    static Vector3 UnityVec(System.Numerics.Vector3 v) => new Vector3(v.X, v.Z, -v.Y);
-
     public void CreateHitboxes(Action<string> log = null)
     {
         foreach (var hb in File.Hitboxes)
@@ -193,8 +210,8 @@ public sealed class HlAvatar
             var go = new GameObject("Hitbox g" + hb.Group);
             go.transform.SetParent(Bones[hb.Bone], false);
             var col = go.AddComponent<BoxCollider>();
-            var min = UnityVec(hb.Min);
-            var max = UnityVec(hb.Max);
+            var min = new Vector3(hb.Min.X, hb.Min.Y, hb.Min.Z);
+            var max = new Vector3(hb.Max.X, hb.Max.Y, hb.Max.Z);
             var c = (min + max) * 0.5f;
             col.center = c;
             col.size = new Vector3(Mathf.Abs(max.x - min.x), Mathf.Abs(max.y - min.y), Mathf.Abs(max.z - min.z));
@@ -255,8 +272,7 @@ public sealed class HlAvatar
         File.Evaluate(seq, frame, _pos, _quat);
         for (var i = 0; i < Bones.Length && i < File.Bones.Count; i++)
         {
-            var u = UnityVec(_pos[i]);
-            Bones[i].localPosition = u;
+            Bones[i].localPosition = new Vector3(_pos[i].X, _pos[i].Y, _pos[i].Z);
             Bones[i].localRotation = new UnityEngine.Quaternion(_quat[i].X, _quat[i].Y, _quat[i].Z, _quat[i].W);
         }
     }

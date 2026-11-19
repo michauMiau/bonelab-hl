@@ -14,6 +14,8 @@ public static class HlSpawner
     static Transform _parent;
     static Shader _shader;
     static string _dir;
+    static string _pending;
+    static bool _boundsLogged;
 
     public static void Init(string modelDir, Action<string> log)
     {
@@ -65,6 +67,18 @@ public static class HlSpawner
 
     public static void Spawn(string path, Action<string> log)
     {
+        log0 = log;
+        if (!TryAnchor(out var at, log))
+        {
+            _pending = path;
+            log("no player rig yet, deferring spawn of " + Path.GetFileName(path));
+            return;
+        }
+        SpawnAt(path, at, log);
+    }
+
+    static void SpawnAt(string path, Vector3 at, Action<string> log)
+    {
         try
         {
             var main = File.ReadAllBytes(path);
@@ -74,14 +88,10 @@ public static class HlSpawner
             log($"loaded {Path.GetFileName(path)}: {file.Bones.Count} bones, {file.Sequences.Count} seq, " +
                 $"{file.Textures.Count} tex, {file.Bodyparts.Count} bodyparts, {file.Hitboxes.Count} hitboxes");
 
-            var head = Player.Head;
-            var at = head is not null
-                ? head.position + head.forward * 2f + Vector3.down * 0.5f
-                : Vector3.zero;
             var go = new GameObject("HL1NPC:" + Path.GetFileNameWithoutExtension(path));
             go.transform.position = at;
 
-            var avatar = HlAvatar.Create(file, go.transform, _shader, log, hitboxes: true);
+            var avatar = HlAvatar.Create(file, go.transform, _shader, log, HlAvatar.HitboxesEnabled);
             avatar.UnitScale = 0.0254f;
             avatar.Root.transform.localScale = Vector3.one * avatar.UnitScale;
             var seq = file.FindSequence("idle1") >= 0 ? "idle1" : (file.Sequences.Count > 0 ? file.Sequences[0].Label : null);
@@ -98,8 +108,49 @@ public static class HlSpawner
 
     public static void Update(float dt)
     {
+        if (_pending is not null && TryAnchor(out var at, log0))
+        {
+            var path = _pending;
+            _pending = null;
+            SpawnAt(path, at, log0);
+        }
         foreach (var a in _live)
+        {
             a.Tick(dt);
+            if (!_boundsLogged)
+            {
+                foreach (var r in a.Renderers)
+                {
+                    var b = r.bounds;
+                    log0?.Invoke($"renderer {r.name}: center=({b.center.x:F2},{b.center.y:F2},{b.center.z:F2}) " +
+                                 $"size=({b.size.x:F2},{b.size.y:F2},{b.size.z:F2}) visible={r.isVisible} " +
+                                 $"bones={r.bones.Length} meshVerts={r.sharedMesh?.vertexCount}");
+                }
+                _boundsLogged = true;
+            }
+        }
+    }
+
+    static System.Action<string> log0;
+
+    static bool TryAnchor(out Vector3 at, Action<string> log = null)
+    {
+        var head = Player.Head;
+        log?.Invoke($"anchor: head={(head is null ? "null" : head.position.ToString("F2"))} " +
+                    $"cam={(Camera.main is null ? "null" : Camera.main.transform.position.ToString("F2"))}");
+        var c2 = Camera.main;
+        if (c2 is not null)
+        {
+            at = c2.transform.position + c2.transform.forward * 1.5f + Vector3.down * 0.1f;
+            return true;
+        }
+        if (head is not null)
+        {
+            at = head.position + head.forward * 2f + Vector3.down * 0.2f;
+            return true;
+        }
+        at = Vector3.zero;
+        return false;
     }
 
     public static void Unload()

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using BoneLib;
 using HL1MapLoader.Bsp;
+using HL1MapLoader.HlModel;
 using HL1MapLoader.Unity;
 using MelonLoader;
 using UnityEngine;
@@ -123,6 +124,8 @@ public class Entry : MelonMod
         if (!Directory.Exists(_mapDir))
             return;
         LevelMenu.Build(_mapDir, LoadMap, LoggerInstance.Msg, UnloadMap, () => { if (_lastMap != null) LoadMap(_lastMap); });
+        HlAvatar.UseSkinning = _config.HlSkin;
+        HlAvatar.HitboxesEnabled = _config.HlHitboxes;
         HlSpawner.Init(_config.ModelsDir, LoggerInstance.Msg);
         HlSpawner.BuildMenu(LoggerInstance.Msg);
         if (_config.AutoSpawn.Length > 0)

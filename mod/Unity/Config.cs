@@ -12,6 +12,8 @@ public sealed class Config
     public string GameDir = "";
     public string ModelsDir = "";
     public string AutoSpawn = "";
+    public bool HlSkin = true;
+    public bool HlHitboxes = true;
     public bool HideHub = false;
     public float OffsetY = 0f;
     public int PageSize = 1024;
@@ -69,6 +71,8 @@ public sealed class Config
                 case "game_dir": cfg.GameDir = val.Trim(); break;
                 case "models": cfg.ModelsDir = val.Trim(); break;
                 case "auto_spawn": cfg.AutoSpawn = val.Trim(); break;
+                case "hl_skin": cfg.HlSkin = val == "1" || val.ToLowerInvariant() == "true"; break;
+                case "hl_hitboxes": cfg.HlHitboxes = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "verbose_rig": cfg.VerboseRig = val == "1" || val.ToLowerInvariant() == "true"; break;
                 default: log("config: unknown key " + key); break;
             }
