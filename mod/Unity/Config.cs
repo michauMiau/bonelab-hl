@@ -29,6 +29,7 @@ public sealed class Config
     public bool FlipWinding;
     public bool FlipU = true;
     public bool DebugAtlas;
+    public bool ShowTriggers;
     public bool DumpAtlas = false;
     public float Gain = 1f;
     public float Gamma = 1f;
@@ -61,6 +62,7 @@ public sealed class Config
                 case "gain": if (float.TryParse(val, out var g) && g > 0f && g <= 8f) cfg.Gain = g;
                     break;
                 case "dump_atlas": cfg.DumpAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
+                case "show_triggers": cfg.ShowTriggers = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "debug_atlas": cfg.DebugAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "flip_u": cfg.FlipU = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "flip_winding": cfg.FlipWinding = val == "1" || val.ToLowerInvariant() == "true"; break;

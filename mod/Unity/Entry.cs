@@ -103,6 +103,7 @@ public class Entry : MelonMod
         MapBuilder.FlipV = _config.FlipV;
         MapBuilder.FlipWinding = _config.FlipWinding;
         MapBuilder.FlipU = _config.FlipU;
+        Bsp.MeshBuilder.ShowTriggers = _config.ShowTriggers;
         Unity.BakedAtlasBuilder.DebugMarkers = _config.DebugAtlas;
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
