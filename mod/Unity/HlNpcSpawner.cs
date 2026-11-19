@@ -68,6 +68,8 @@ public static class HlNpcSpawner
 
     public static int SpawnFromBsp(BspFile bsp)
     {
+        if (_parent is null && _shader is not null)
+            _parent = new GameObject("HL1NPCs").transform;
         if (_parent is null || _shader is null)
         {
             _log?.Invoke("HL NPC spawner not initialised");
