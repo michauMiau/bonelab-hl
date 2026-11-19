@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using BoneLib;
 using HL1MapLoader.Bsp;
 using HL1MapLoader.HlModel;
 using UnityEngine;
@@ -41,10 +42,23 @@ public static class HlNpcSpawner
         _parent = null;
     }
 
+    /// <summary>Set by Entry: what happens when a monster lands a hit.</summary>
+    public static Action<float, Vector3> OnPlayerHurt;
+
     public static void Update(float dt)
     {
+        if (_live.Count == 0)
+            return;
+        var head = Player.Head;
+        var player = head is not null ? head.position
+            : Camera.main is not null ? Camera.main.transform.position
+            : Vector3.zero;
+        var eye = head is not null ? 0.55f : 1.6f;
         foreach (var npc in _live)
+        {
             npc.Tick(dt, _log);
+            npc.Brain?.Tick(dt, player, eye, _log);
+        }
     }
 
     /// <summary>Monster classnames mapped onto valve model stems.</summary>
@@ -93,14 +107,14 @@ public static class HlNpcSpawner
                 _log?.Invoke($"{cn}: no model file {model}.mdl");
                 continue;
             }
-            if (Spawn(e, cn, path, origin))
+            if (Spawn(e, cn, model, path, origin))
                 spawned++;
         }
         _log?.Invoke($"HL NPCs spawned from map: {spawned} of {_live.Count} total");
         return spawned;
     }
 
-    static bool Spawn(Entity e, string classname, string path, BspVector3 origin)
+    static bool Spawn(Entity e, string classname, string model, string path, BspVector3 origin)
     {
         try
         {
@@ -142,6 +156,10 @@ public static class HlNpcSpawner
                 _log?.Invoke($"{classname}: no idle sequence");
             _log?.Invoke($"{classname}[{targetName}] at {pos} body={body} skin={skin} hp={health} seq={idle}");
 
+            npc.Brain = new HlMonsterBrain(npc, HlMonsterBrain.KindFor(classname, model))
+            {
+                PlayerHurt = OnPlayerHurt
+            };
             _live.Add(npc);
             return true;
         }

@@ -52,6 +52,17 @@ public sealed class HlNpc
         return Avatar.Play(label);
     }
 
+    /// <summary>First label that exists in the model, in the order given.</summary>
+    public bool PlayFirst(params string[] labels)
+    {
+        foreach (var l in labels)
+            if (Avatar.Play(l))
+                return true;
+        return false;
+    }
+
+    public HlMonsterBrain Brain { get; set; }
+
     public void SetPose(int index, float frame)
     {
         Avatar.SetPose(index, frame);

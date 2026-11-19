@@ -140,7 +140,10 @@ public class Entry : MelonMod
         HlAvatar.HitboxesEnabled = _config.HlHitboxes;
         HlSpawner.Init(_modelDir, LoggerInstance.Msg);
         if (_config.HlNpcs)
+        {
             HlNpcSpawner.Init(_modelDir, MapBuilder.FindShader(), LoggerInstance.Msg);
+            HlNpcSpawner.OnPlayerHurt = HurtPlayer;
+        }
         HlSpawner.BuildMenu(LoggerInstance.Msg);
         if (_config.AutoSpawn.Length > 0)
             HlSpawner.SpawnByName(_config.AutoSpawn, LoggerInstance.Msg);
@@ -170,6 +173,64 @@ public class Entry : MelonMod
     int _housekeep;
     string _lastMap;
     bool _rebuilding;
+
+    void HurtPlayer(float dmg, Vector3 point)
+    {
+        LoggerInstance.Msg($"HL1 monster hit the player for {dmg} at {point}");
+        try
+        {
+            var rm = Player.RigManager;
+            if (rm is null)
+            {
+                LoggerInstance.Warning("player damage: no RigManager");
+                return;
+            }
+            var t = rm.GetType();
+            const System.Reflection.BindingFlags bf =
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+                | System.Reflection.BindingFlags.NonPublic;
+            object health = null;
+            foreach (var name in new[] { "health", "Health", "playerHealth", "player_Health", "_health" })
+            {
+                var f = t.GetField(name, bf);
+                if (f is not null)
+                {
+                    health = f.GetValue(rm);
+                    if (health is not null)
+                        break;
+                }
+                var p = t.GetProperty(name, bf);
+                if (p is not null)
+                {
+                    health = p.GetValue(rm);
+                    if (health is not null)
+                        break;
+                }
+            }
+            if (health is null)
+            {
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var f in t.GetFields(bf))
+                    names.Add(f.Name);
+                LoggerInstance.Warning("player damage: no health member on RigManager (fields: "
+                    + string.Join(",", names.ToArray()) + ")");
+
+                return;
+            }
+            var take = health.GetType().GetMethod("TAKEDAMAGE", bf, null, new[] { typeof(float) }, null)
+                     ?? health.GetType().GetMethod("TakeDamage", bf, null, new[] { typeof(float) }, null);
+            if (take is null)
+            {
+                LoggerInstance.Warning("player damage: no TAKEDAMAGE on " + health.GetType().Name);
+                return;
+            }
+            take.Invoke(health, new object[] { dmg });
+        }
+        catch (System.Exception e)
+        {
+            LoggerInstance.Warning("player damage hook: " + e);
+        }
+    }
 
     public override void OnLateUpdate()
     {
