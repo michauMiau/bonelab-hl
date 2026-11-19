@@ -448,8 +448,9 @@ public class Entry : MelonMod
         UnityEngine.RenderSettings.fog = false;
 
         var audio = 0;
-        foreach (var sc in UnityEngine.SceneManagement.SceneManager.GetAllScenes())
+        for (var si = 0; si < UnityEngine.SceneManagement.SceneManager.sceneCount; si++)
         {
+            var sc = UnityEngine.SceneManagement.SceneManager.GetSceneAt(si);
             if (!sc.isLoaded)
                 continue;
             foreach (var root in sc.GetRootGameObjects())
