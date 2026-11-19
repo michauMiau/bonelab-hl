@@ -541,6 +541,7 @@ public class Entry : MelonMod
             else { bounds.Encapsulate(mf.sharedMesh.bounds); }
         }
         LoggerInstance.Msg("mesh stats: " + Bsp.MeshBuilder.Stats());
+        LoggerInstance.Msg(Bsp.MeshBuilder.Skipped());
         LoggerInstance.Msg($"bake: {Unity.BakedAtlasBuilder.UnresolvedTexture} faces had no texture, " +
             $"{_config.PageSize}px pages, {atlas.PixelCount * 4L / (1024 * 1024)} MB of texture memory");
         LoggerInstance.Msg(
