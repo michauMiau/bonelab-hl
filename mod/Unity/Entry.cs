@@ -166,6 +166,7 @@ public class Entry : MelonMod
     int _surfaceProbe;
     int _reportTick;
     int _tickErrors;
+    int _housekeep;
     string _lastMap;
     bool _rebuilding;
 
@@ -207,6 +208,10 @@ public class Entry : MelonMod
             }
             _rebuilding = false;
         }
+        _housekeep++;
+        if (_housekeep % 240 == 0 && _config.HideHub)
+            HideHub();
+
         if (_map is null || _placed || _bsp is null)
             return;
         _placed = true;

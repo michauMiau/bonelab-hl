@@ -196,7 +196,8 @@ public static class MapBuilder
             for (var i = 0; i < n; i++)
             {
                 verts.Add(ToUnityPoint(m.Positions[i]));
-                var u = FlipU ? (r.X + r.Width - (m.S[i] - r.TexX)) / page.Size
+                var flipU = FlipU ^ FaceMirrors(m);
+                var u = flipU ? (r.X + r.Width - (m.S[i] - r.TexX)) / page.Size
                               : (r.X + (m.S[i] - r.TexX)) / page.Size;
                 var v = FlipV ? (r.Y + r.Height - (m.T[i] - r.TexY)) / page.Size
                               : (r.Y + (m.T[i] - r.TexY)) / page.Size;
@@ -221,6 +222,16 @@ public static class MapBuilder
         else
             mesh.RecalculateBounds();
         return mesh;
+    }
+
+    static bool FaceMirrors(FaceMesh m)
+    {
+        var s = m.SAxis;
+        var t = m.TAxis;
+        var cx = s[1] * t[2] - s[2] * t[1];
+        var cy = s[2] * t[0] - s[0] * t[2];
+        var cz = s[0] * t[1] - s[1] * t[0];
+        return cx * m.PlaneNormal.X + cy * m.PlaneNormal.Y + cz * m.PlaneNormal.Z > 0f;
     }
 
     static bool NeedsFlip(FaceMesh m)
