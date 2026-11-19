@@ -48,6 +48,7 @@ public class Entry : MelonMod
         _reported = false;
         _triggers.Clear();
         HlSpawner.Unload();
+        HlNpcSpawner.Unload();
         _dispatcher = null;
         _graph = null;
         _moving = null;
@@ -62,6 +63,7 @@ public class Entry : MelonMod
         _placed = false;
         _triggers.Clear();
         HlSpawner.Unload();
+        HlNpcSpawner.Unload();
         _dispatcher = null;
         _graph = null;
         _moving = null;
@@ -130,6 +132,8 @@ public class Entry : MelonMod
         HlAvatar.Skin = _config.HlSkinValue;
         HlAvatar.HitboxesEnabled = _config.HlHitboxes;
         HlSpawner.Init(_config.ModelsDir, LoggerInstance.Msg);
+        if (_config.HlNpcs)
+            HlNpcSpawner.Init(_config.ModelsDir, MapBuilder.FindShader(), LoggerInstance.Msg);
         HlSpawner.BuildMenu(LoggerInstance.Msg);
         if (_config.AutoSpawn.Length > 0)
             HlSpawner.SpawnByName(_config.AutoSpawn, LoggerInstance.Msg);
@@ -204,6 +208,8 @@ public class Entry : MelonMod
         _triggers = TriggerBuilder.Build(_bsp, LoggerInstance.Msg);
         _graph = Bsp.IoGraphBuilder.Build(_bsp);
         _dispatcher = new Dispatcher(_bsp, _graph, _moving, LoggerInstance.Msg);
+        if (_config.HlNpcs)
+            HlNpcSpawner.SpawnFromBsp(_bsp);
 
         var debugPath = Path.Combine(_mapDir, "..", "debug_fire");
         if (File.Exists(debugPath))
@@ -231,6 +237,7 @@ public class Entry : MelonMod
     {
         _dispatcher?.Run();
         HlSpawner.Update(UnityEngine.Time.deltaTime);
+        HlNpcSpawner.Update(UnityEngine.Time.deltaTime);
         if (_map == null)
             return;
         AnimateMoving();
@@ -531,6 +538,7 @@ public class Entry : MelonMod
         _placed = false;
         _triggers.Clear();
         HlSpawner.Unload();
+        HlNpcSpawner.Unload();
         _dispatcher = null;
         _graph = null;
         _moving = null;
