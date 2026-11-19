@@ -346,7 +346,7 @@ public sealed class StudioFile
                         b = idx[i - 1];
                         c = idx[i];
                     }
-                    else if ((i & 1) == 1)
+                    else if ((i & 1) == 0)
                     {
                         a = idx[i - 2];
                         b = idx[i - 1];
@@ -354,9 +354,9 @@ public sealed class StudioFile
                     }
                     else
                     {
-                        a = idx[i - 1];
-                        b = idx[i - 2];
-                        c = idx[i];
+                        a = idx[i - 2];
+                        b = idx[i];
+                        c = idx[i - 1];
                     }
                     // GoldSrc draws with glCullFace(GL_FRONT), so its triangles are
                     // wound opposite to Unity's CCW front faces.
