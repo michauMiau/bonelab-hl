@@ -118,8 +118,32 @@ public sealed class Dispatcher
                 break;
 
             case "scripted_sequence":
-                _log($"    sequence {node.TargetName} would run (needs rigged characters)");
+            {
+                var e = _bsp.Entities[node.Entity];
+                var entry = e.Keys.TryGetValue("m_iszEntry", out var en) ? en : "";
+                var idle = e.Keys.TryGetValue("m_iszIdle", out var id) ? id : "";
+                var move = e.Keys.TryGetValue("m_iszCustomMove", out var mv) ? mv : "";
+                var target = e.Keys.TryGetValue("m_iszTarget", out var tg) ? tg : "";
+                var radius = e.Keys.TryGetValue("m_flRadius", out var rv) && float.TryParse(rv, out var r)
+                    ? r * 0.0254f : 4f;
+                var origin = e.Origin is { } o ? MapBuilder.ToUnityPoint(o) : Vector3.zero;
+                var npc = HlNpcSpawner.FindByName(target) ?? HlNpcSpawner.FindNearest(origin, radius);
+                if (npc is null)
+                {
+                    _log($"    sequence {node.TargetName}: no NPC (target '{target}', radius {radius:F2})");
+                    break;
+                }
+                // a marker with no origin means "play here"
+                if (e.Origin is null)
+                    origin = npc.Transform.position;
+                if (npc.Brain is null)
+                {
+                    _log($"    sequence {node.TargetName}: NPC {npc.Classname} has no brain");
+                    break;
+                }
+                npc.Brain.StartScript(entry, idle, move, origin, _log);
                 break;
+            }
 
             default:
                 foreach (var t in node.Targets)

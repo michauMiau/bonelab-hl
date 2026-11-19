@@ -23,6 +23,32 @@ public static class HlNpcSpawner
 
     public static int Count => _live.Count;
 
+    public static HlNpc FindNearest(Vector3 pos, float radius)
+    {
+        HlNpc best = null;
+        var bestSq = radius * radius;
+        foreach (var n in _live)
+        {
+            var d = (n.Transform.position - pos).sqrMagnitude;
+            if (d < bestSq)
+            {
+                bestSq = d;
+                best = n;
+            }
+        }
+        return best;
+    }
+
+    public static HlNpc FindByName(string targetName)
+    {
+        if (string.IsNullOrEmpty(targetName))
+            return null;
+        foreach (var n in _live)
+            if (n.TargetName == targetName)
+                return n;
+        return null;
+    }
+
     public static void Init(string modelDir, Shader shader, Action<string> log)
     {
         _dir = modelDir;

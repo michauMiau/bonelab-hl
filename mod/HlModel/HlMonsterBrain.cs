@@ -362,6 +362,11 @@ public sealed class HlMonsterBrain
 
     void Run(float dt, Vector3 player, Action<string> log)
     {
+        if (InScript)
+        {
+            RunScript(dt, log);
+            return;
+        }
         StateTime += dt;
         if (AttackCooldown > 0f)
             AttackCooldown -= dt;
