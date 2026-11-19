@@ -102,10 +102,12 @@ Ported so far:
 - `mod/Unity/HlNpcSpawner.cs` spawns one NPC per `monster_*` entity, reading
   `origin`, `angle`, `body`, `skin`, `health`, `targetname` from the BSP.
 
-Still open: `scripted_sequence` (walk a node path, play a named sequence),
-`info_node` pathfinding (c1a0 has 32 nodes), squad/schdeule behaviour, and the
-player-damage hook (`Il2CppSLZ.Marrow.Player_Health.TAKEDAMAGE(float)`, resolved
-by reflection because BoneLib does the same through Harmony).
+Still open: squad/schedule behaviour, `scripted_sentence` audio (needs `.wav`
+as an `AudioClip`), and verification on the box. `scripted_sequence` is wired:
+the dispatcher case reads `m_iszEntry` / `m_iszIdle` / `m_iszCustomMove` /
+`m_iszTarget` / `m_flRadius` and the brain walks to the marker (node path when
+blocked), plays the entry, then holds the idle - the SCRIPT_WalkTo /
+SCRIPT_Play / SCRIPT_Idle flow from `dlls/scripted.cpp`.
 
 ## Source
 
