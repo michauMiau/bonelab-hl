@@ -487,10 +487,24 @@ public class Entry : MelonMod
         LoggerInstance.Msg($"top-down camera at {top}, ortho {cam.orthographicSize}, map {rb.center} size {rb.size}");
     }
 
+    static bool IsUi(Transform t)
+    {
+        for (var n = t; n != null; n = n.parent)
+        {
+            var name = n.name.ToLowerInvariant();
+            if (name.StartsWith("//-----ui") || name.Contains("quickmenu") || name.Contains("quick_menu") ||
+                name.Contains("devtool") || name.Contains("dev_tool") || name.Contains("canvas"))
+                return true;
+        }
+        return false;
+    }
+
     bool IsOurs(Transform t)
     {
         if (t is null)
             return false;
+        if (IsUi(t))
+            return true;
         if (_map != null && (t == _map.transform || t.IsChildOf(_map.transform)))
             return true;
         var hl = HlSpawner.Root;

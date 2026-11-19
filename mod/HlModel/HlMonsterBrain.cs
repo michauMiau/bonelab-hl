@@ -83,6 +83,16 @@ public sealed class HlMonsterBrain
     System.Collections.Generic.List<Vector3> Path;
     int PathIndex;
 
+    // scripted_sequence: walk to the marker, play the entry, then hold the idle
+    public string ScriptEntry = "";
+    public string ScriptIdle = "";
+    public string ScriptMove = "";
+    public Vector3 ScriptOrigin;
+    public bool InScript;
+    int ScriptPhase;
+    bool ScriptRestored;
+    HlState ScriptPrevState;
+
     public HlMonsterBrain(HlNpc npc, HlMonsterKind kind)
     {
         Npc = npc;
@@ -274,6 +284,78 @@ public sealed class HlMonsterBrain
                     Npc.PlayFirst("flee", "run", "walk");
                 else
                     Npc.PlayFirst("run", "walk");
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Start a scripted_sequence: walk to the marker, play the entry sequence,
+    /// then hold the idle sequence. Mirrors dlls/scripted.cpp (SCRIPT_WalkTo /
+    /// SCRIPT_Play / SCRIPT_WaitForFinish / SCRIPT_Idle).
+    /// </summary>
+    public void StartScript(string entry, string idle, string move, Vector3 origin, Action<string> log)
+    {
+        ScriptEntry = entry ?? "";
+        ScriptIdle = idle ?? "";
+        ScriptMove = move ?? "";
+        ScriptOrigin = origin;
+        InScript = true;
+        ScriptPhase = 0;
+        ScriptRestored = false;
+        ScriptPrevState = State;
+        Path = null;
+        log?.Invoke($"{Npc.Classname}[{Npc.TargetName}] scripted: walk to {origin}, entry '{ScriptEntry}', idle '{ScriptIdle}'");
+    }
+
+    public void StopScript(Action<string> log)
+    {
+        if (!InScript)
+            return;
+        InScript = false;
+        Path = null;
+        State = HlState.Idle;
+        log?.Invoke($"{Npc.Classname}[{Npc.TargetName}] scripted: done, back to idle");
+    }
+
+    void RunScript(float dt, Action<string> log)
+    {
+        var pos = Npc.Transform.position;
+        var to = ScriptOrigin - pos;
+        to.y = 0f;
+        var dist = to.magnitude;
+        var yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+
+        switch (ScriptPhase)
+        {
+            case 0: // walk to the marker
+                if (dist > 0.45f)
+                {
+                    Turn(yaw, dt);
+                    if (!StepAlongPath(dt, ScriptOrigin))
+                        Move(to.normalized, dt);
+                    if (ScriptMove.Length > 0 && Npc.Avatar.CurrentSequenceLabel != ScriptMove)
+                        Npc.Play(ScriptMove);
+                }
+                else
+                {
+                    ScriptPhase = 1;
+                    Path = null;
+                    Npc.SetPose(0, 0f);
+                }
+                break;
+            case 1: // play the entry sequence through to its last frame
+                if (ScriptEntry.Length > 0)
+                {
+                    Npc.Play(ScriptEntry);
+                    if (Npc.Avatar.Playback >= Npc.Avatar.SequenceFrames - 1)
+                        ScriptPhase = 2;
+                }
+                else
+                    ScriptPhase = 2;
+                break;
+            case 2: // hold the idle sequence
+                if (ScriptIdle.Length > 0 && Npc.Avatar.CurrentSequenceLabel != ScriptIdle)
+                    Npc.Play(ScriptIdle);
                 break;
         }
     }

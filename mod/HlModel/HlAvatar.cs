@@ -19,6 +19,14 @@ public sealed class HlAvatar
     public readonly SkinnedMeshRenderer[] Renderers;
     public int CurrentSequence = -1;
     public float Playback;
+
+    public string CurrentSequenceLabel =>
+        CurrentSequence >= 0 && CurrentSequence < File.Sequences.Count
+            ? File.Sequences[CurrentSequence].Label : "";
+
+    public int SequenceFrames =>
+        CurrentSequence >= 0 && CurrentSequence < File.Sequences.Count
+            ? File.Sequences[CurrentSequence].NumFrames : 0;
     public static bool FlipV = false;
     public static int Body;
     public static int Skin;
