@@ -19,6 +19,7 @@ public class Entry : MelonMod
     BspFile _bsp;
     bool _placed;
     string _mapDir;
+    string _modelDir;
     List<TriggerVolume> _triggers = new();
     Dispatcher _dispatcher;
     IoGraph _graph;
@@ -115,10 +116,15 @@ public class Entry : MelonMod
                 ? $"game_dir resolved to {valve}"
                 : $"game_dir '{_config.GameDir}' has no valve directory, falling back to {_mapDir}");
         _wadDir = valve;
+        _modelDir = _config.ModelsDir.Length > 0
+            ? _config.ModelsDir
+            : Directory.Exists(Path.Combine(valve, "models"))
+                ? Path.Combine(valve, "models")
+                : valve;
         _mapDir = Directory.Exists(Path.Combine(valve, "maps"))
             ? Path.Combine(valve, "maps")
             : valve;
-        LoggerInstance.Msg($"layout: maps in {_mapDir}, wads in {_wadDir}");
+        LoggerInstance.Msg($"layout: maps in {_mapDir}, wads in {_wadDir}, models in {_modelDir}");
         if (!Directory.Exists(_mapDir))
             LoggerInstance.Warning("maps directory does not exist, set game_dir or create it");
         LoadWads();
@@ -131,9 +137,9 @@ public class Entry : MelonMod
         HlAvatar.Body = _config.HlBodyValue;
         HlAvatar.Skin = _config.HlSkinValue;
         HlAvatar.HitboxesEnabled = _config.HlHitboxes;
-        HlSpawner.Init(_config.ModelsDir, LoggerInstance.Msg);
+        HlSpawner.Init(_modelDir, LoggerInstance.Msg);
         if (_config.HlNpcs)
-            HlNpcSpawner.Init(_config.ModelsDir, MapBuilder.FindShader(), LoggerInstance.Msg);
+            HlNpcSpawner.Init(_modelDir, MapBuilder.FindShader(), LoggerInstance.Msg);
         HlSpawner.BuildMenu(LoggerInstance.Msg);
         if (_config.AutoSpawn.Length > 0)
             HlSpawner.SpawnByName(_config.AutoSpawn, LoggerInstance.Msg);
