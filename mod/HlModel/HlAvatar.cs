@@ -19,7 +19,7 @@ public sealed class HlAvatar
     public readonly SkinnedMeshRenderer[] Renderers;
     public int CurrentSequence = -1;
     public float Playback;
-    public bool FlipV = true;
+    public static bool FlipV = false;
     public float UnitScale = 0.0254f;
     public static bool UseSkinning = true;
     public static bool HitboxesEnabled = true;
@@ -98,7 +98,7 @@ public sealed class HlAvatar
                 verts.Add(new Vector3(part.Vertices[vi].X, part.Vertices[vi].Y, part.Vertices[vi].Z));
                 norms.Add(new Vector3(part.Normals[ni].X, part.Normals[ni].Y, part.Normals[ni].Z));
                 var uv = sm.FlatUVs[i];
-                uvs.Add(new Vector2(uv.X / tw, FlipVFor(tex) ? 1f - uv.Y / th : uv.Y / th));
+                uvs.Add(new Vector2(uv.X / tw, FlipV ? 1f - uv.Y / th : uv.Y / th));
                 boneIdx.Add(sm.FlatBones[i]);
             }
             if (!skinTris.TryGetValue(sm.SkinRef, out var list))
@@ -180,7 +180,7 @@ public sealed class HlAvatar
         return mr;
     }
 
-    static bool FlipVFor(StudioTexture t) => true;
+
 
     static Texture2D BuildTexture(StudioTexture t)
     {

@@ -13,6 +13,7 @@ public sealed class Config
     public string ModelsDir = "";
     public string AutoSpawn = "";
     public bool HlSkin = true;
+    public bool HlFlipV = false;
     public bool HlHitboxes = true;
     public bool HideHub = false;
     public float OffsetY = 0f;
@@ -72,6 +73,7 @@ public sealed class Config
                 case "models": cfg.ModelsDir = val.Trim(); break;
                 case "auto_spawn": cfg.AutoSpawn = val.Trim(); break;
                 case "hl_skin": cfg.HlSkin = val == "1" || val.ToLowerInvariant() == "true"; break;
+                case "hl_flip_v": cfg.HlFlipV = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "hl_hitboxes": cfg.HlHitboxes = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "verbose_rig": cfg.VerboseRig = val == "1" || val.ToLowerInvariant() == "true"; break;
                 default: log("config: unknown key " + key); break;
