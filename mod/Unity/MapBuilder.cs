@@ -156,7 +156,7 @@ public static class MapBuilder
     public static void LogPageStats(Page page, System.Action<string> log)
     {
         long sum = 0;
-        var n = page.Size * page.Size * 3;
+        var n = page.Size * page.Size * 4;
         for (var i = 0; i < n; i++)
             sum += page.Pixels[i];
         log($"  page {page.Size}x{page.Size} mean byte {sum / n}");
