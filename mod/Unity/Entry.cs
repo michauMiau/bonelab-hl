@@ -448,21 +448,29 @@ public class Entry : MelonMod
         UnityEngine.RenderSettings.fog = false;
 
         var audio = 0;
-        foreach (var root in UnityEngine.SceneManagement.SceneManager.GetSceneByName("scene_Menu_VoidG114").GetRootGameObjects())
+        foreach (var sc in UnityEngine.SceneManagement.SceneManager.GetAllScenes())
         {
-            if (!root.name.StartsWith("//-----", System.StringComparison.Ordinal))
+            if (!sc.isLoaded)
                 continue;
-            LoggerInstance.Msg($"hide_hub: group {root.name}");
-            foreach (var a in root.GetComponentsInChildren<AudioSource>(true))
+            foreach (var root in sc.GetRootGameObjects())
             {
-                if (!a.isPlaying)
-                    continue;
-                a.Stop();
-                a.mute = true;
-                audio++;
+                if (root.name.StartsWith("//-----", System.StringComparison.Ordinal))
+                    LoggerInstance.Msg($"hide_hub: group {sc.name}/{root.name}");
+                foreach (var a in root.GetComponentsInChildren<AudioSource>(true))
+                {
+                    if (!a.isPlaying)
+                        continue;
+                    LoggerInstance.Msg($"hide_hub: audio {sc.name}/{root.name} clip={a.clip?.name ?? "?"} loop={a.loop}");
+                    if (a.loop)
+                    {
+                        a.Stop();
+                        a.mute = true;
+                        audio++;
+                    }
+                }
             }
         }
-        LoggerInstance.Msg($"hide_hub: {audio} ambience sources stopped");
+        LoggerInstance.Msg($"hide_hub: {audio} looping sources muted");
     }
 
     void LoadWads()
