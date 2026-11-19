@@ -424,6 +424,12 @@ public class Entry : MelonMod
         LoggerInstance.Msg($"top-down camera at {top}, ortho {cam.orthographicSize}, map {rb.center} size {rb.size}");
     }
 
+    static System.Collections.Generic.IEnumerable<UnityEngine.SceneManagement.Scene> EnumerateScenes()
+    {
+        for (var i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+            yield return UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+    }
+
     void HideHub()
     {
         if (!_config.HideHub)
@@ -448,6 +454,22 @@ public class Entry : MelonMod
             }
         }
         LoggerInstance.Msg($"hide_hub: {hidden} renderers disabled across {UnityEngine.SceneManagement.SceneManager.sceneCount} scenes");
+        foreach (var sc in EnumerateScenes())
+        {
+            if (!sc.isLoaded)
+                continue;
+            foreach (var root in sc.GetRootGameObjects())
+            {
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy)
+                        continue;
+                    if (r.transform == _map.transform || r.transform.IsChildOf(_map.transform))
+                        continue;
+                    LoggerInstance.Msg($"hide_hub: still visible {sc.name}/{root.name} {r.name} size {r.bounds.size}");
+                }
+            }
+        }
 
         LoggerInstance.Msg($"hide_hub: fog was {UnityEngine.RenderSettings.fog}");
         UnityEngine.RenderSettings.fog = false;
