@@ -96,6 +96,7 @@ public sealed class StudioFile
     public readonly List<StudioHitbox> Hitboxes = new();
     public readonly List<StudioAttachment> Attachments = new();
     public byte[] Data = Array.Empty<byte>();
+    public static bool FlipTriangles = true;
 
     const int HeaderSize = 244;
     const int BoneSize = 112;
@@ -208,7 +209,7 @@ public sealed class StudioFile
             var offset = I32(texSource, o + 76);
             if (t.Width > 0 && t.Height > 0 && t.Width <= 4096 && t.Height <= 4096)
             {
-                var pixels = textureDataIndex + offset;
+                var pixels = offset;
                 var need = t.Width * t.Height;
                 if (pixels >= 0 && pixels + need + 768 <= texSource.Length)
                 {
@@ -338,24 +339,32 @@ public sealed class StudioFile
                 mesh.FlatUVs.Add(new Vector2(s, t));
                 if (i >= 2)
                 {
+                    int a, b, c;
                     if (fan)
                     {
-                        mesh.Triangles.Add(idx[0]);
-                        mesh.Triangles.Add(idx[i - 1]);
-                        mesh.Triangles.Add(idx[i]);
+                        a = idx[0];
+                        b = idx[i - 1];
+                        c = idx[i];
                     }
                     else if ((i & 1) == 1)
                     {
-                        mesh.Triangles.Add(idx[i - 2]);
-                        mesh.Triangles.Add(idx[i - 1]);
-                        mesh.Triangles.Add(idx[i]);
+                        a = idx[i - 2];
+                        b = idx[i - 1];
+                        c = idx[i];
                     }
                     else
                     {
-                        mesh.Triangles.Add(idx[i - 1]);
-                        mesh.Triangles.Add(idx[i - 2]);
-                        mesh.Triangles.Add(idx[i]);
+                        a = idx[i - 1];
+                        b = idx[i - 2];
+                        c = idx[i];
                     }
+                    // GoldSrc draws with glCullFace(GL_FRONT), so its triangles are
+                    // wound opposite to Unity's CCW front faces.
+                    if (FlipTriangles)
+                        (b, c) = (c, b);
+                    mesh.Triangles.Add(a);
+                    mesh.Triangles.Add(b);
+                    mesh.Triangles.Add(c);
                 }
             }
         }
