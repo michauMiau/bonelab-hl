@@ -536,6 +536,7 @@ public class Entry : MelonMod
                 continue;
             foreach (var root in sc.GetRootGameObjects())
             {
+                LoggerInstance.Msg($"root names: {sc.name}/{root.name} renderers={root.GetComponentsInChildren<Renderer>(true).Length}");
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 {
                     if (IsOurs(r.transform))
