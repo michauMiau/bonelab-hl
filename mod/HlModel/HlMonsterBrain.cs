@@ -79,6 +79,7 @@ public sealed class HlMonsterBrain
     public float TurnSpeed = 220f;
 
     public bool Ranged;
+    bool _reported;
     public HL1MapLoader.Bsp.NodeGraph Graph;
     System.Collections.Generic.List<Vector3> Path;
     int PathIndex;
@@ -200,20 +201,29 @@ public sealed class HlMonsterBrain
         var cos = Mathf.Cos(FieldOfView * 0.5f * Mathf.Deg2Rad);
         if (dist > 1.5f && Vector3.Dot(fwd.normalized, to.normalized) < cos)
             return false;
-        if (!HasLineOfSight(eye, target))
-            return false;
-        return true;
+        return HasLineOfSight(eye, target);
     }
 
-    static bool HasLineOfSight(Vector3 from, Vector3 to)
+    /// <summary>Raycast that ignores this monster's own hitboxes.</summary>
+    bool HasLineOfSight(Vector3 from, Vector3 to)
     {
         var dir = to - from;
         var dist = dir.magnitude;
         if (dist < 0.001f)
             return true;
-        if (!Physics.Raycast(from, dir.normalized, dist, ~0, QueryTriggerInteraction.Ignore))
-            return true;
-        return false;
+        dir /= dist;
+        for (var guard = 0; guard < 8; guard++)
+        {
+            if (!Physics.Raycast(from, dir, out var hit, dist, ~0, QueryTriggerInteraction.Ignore))
+                return true;
+            if (!hit.collider.transform.IsChildOf(Npc.Root.transform))
+                return false;
+            from = hit.point + dir * 0.02f;
+            dist -= hit.distance + 0.02f;
+            if (dist <= 0f)
+                return true;
+        }
+        return true;
     }
 
     public void Tick(float dt, Vector3 player, float eyeHeight, Action<string> log)
@@ -234,6 +244,11 @@ public sealed class HlMonsterBrain
     void Think(Vector3 player, float eyeHeight, Action<string> log)
     {
         var seen = CanSee(player, eyeHeight);
+        if (!_reported)
+        {
+            _reported = true;
+            log?.Invoke($"{Npc.Classname}[{Npc.TargetName}] brain online, player {player}, dist {(player - Npc.Transform.position).magnitude:F1}, sees {seen}");
+        }
         if (seen)
         {
             if (!HasEnemy)
@@ -443,10 +458,7 @@ public sealed class HlMonsterBrain
     {
         if (Graph is null || Graph.Empty)
             return false;
-        var direct = !Physics.Raycast(Npc.Transform.position + Vector3.up * 0.5f,
-                                      (target - Npc.Transform.position).normalized,
-                                      (target - Npc.Transform.position).magnitude,
-                                      ~0, QueryTriggerInteraction.Ignore);
+        var direct = !HasLineOfSight(Npc.Transform.position + Vector3.up * 0.5f, target);
         if (direct)
         {
             Path = null;
@@ -514,13 +526,17 @@ public sealed class HlMonsterBrain
         // whiskers: slide along whatever the monster walks into instead of
         // pushing through the level
         var origin = rb.position + Vector3.up * 0.5f;
-        if (Physics.Raycast(origin, dir, out var hit, 0.75f, ~0, QueryTriggerInteraction.Ignore))
+        if (WhiskerBlocked(origin, dir, 0.75f, out var hit))
         {
             var right = Quaternion.Euler(0f, 45f, 0f) * dir;
             var left = Quaternion.Euler(0f, -45f, 0f) * dir;
-            dir = !Physics.Raycast(origin, right, 0.9f, ~0, QueryTriggerInteraction.Ignore) ? right : left;
+            dir = !WhiskerBlocked(origin, right, 0.9f, out _) ? right : left;
         }
         var step = dir * (MoveSpeed * dt);
         rb.MovePosition(rb.position + step);
     }
+
+    bool WhiskerBlocked(Vector3 origin, Vector3 dir, float dist, out RaycastHit hit) =>
+        Physics.Raycast(origin, dir, out hit, dist, ~0, QueryTriggerInteraction.Ignore)
+        && !hit.collider.transform.IsChildOf(Npc.Root.transform);
 }
