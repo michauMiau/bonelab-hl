@@ -572,6 +572,23 @@ public class Entry : MelonMod
             {
                 foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 {
+                    var sz = r.bounds.size;
+                    if (sz.x < 8f && sz.z < 8f)
+                        continue;
+                    if (sz.y > 2f)
+                        continue;
+                    LoggerInstance.Msg($"floor candidate: {sc.name}/{root.name} {r.name} size {sz} center {r.bounds.center}");
+                }
+            }
+        }
+        foreach (var sc in EnumerateScenes())
+        {
+            if (!sc.isLoaded)
+                continue;
+            foreach (var root in sc.GetRootGameObjects())
+            {
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
                     if (!r.enabled || !r.gameObject.activeInHierarchy)
                         continue;
                     if (IsOurs(r.transform))
@@ -682,6 +699,13 @@ public class Entry : MelonMod
 
     void LoadMap(string path)
     {
+        foreach (var leftover in UnityEngine.Object.FindObjectsOfType<GameObject>())
+        {
+            if (leftover.name != "HL1Map" && leftover.name != "HL1Map(Clone)")
+                continue;
+            LoggerInstance.Msg("removing leftover map object " + leftover.name + " in " + leftover.scene.name);
+            UnityEngine.Object.Destroy(leftover);
+        }
         if (_map is not null)
         {
             UnityEngine.Object.Destroy(_map);
