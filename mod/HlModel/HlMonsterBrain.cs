@@ -224,20 +224,23 @@ public sealed class HlMonsterBrain
         if (NextThink <= 0f)
         {
             NextThink = 0.1f;
-            Think(player, eyeHeight);
+            Think(player, eyeHeight, log);
         }
         NextThink -= dt;
 
         Run(dt, player, log);
     }
 
-    void Think(Vector3 player, float eyeHeight)
+    void Think(Vector3 player, float eyeHeight, Action<string> log)
     {
         var seen = CanSee(player, eyeHeight);
         if (seen)
         {
             if (!HasEnemy)
+            {
                 Conditions |= HlCond.NewEnemy;
+                log?.Invoke($"{Npc.Classname}[{Npc.TargetName}] sees the player at {player}");
+            }
             HasEnemy = true;
             LastKnownEnemy = player;
             Conditions |= HlCond.SeeEnemy;
@@ -261,9 +264,11 @@ public sealed class HlMonsterBrain
         var ideal = GetIdealState();
         if (ideal != State)
         {
+            var prev = State;
             State = ideal;
             StateTime = 0f;
-            OnEnterState(log: null);
+            log?.Invoke($"{Npc.Classname}[{Npc.TargetName}] state {prev} -> {ideal} (enemy {(HasEnemy ? "yes" : "no")})");
+            OnEnterState(log);
         }
         Conditions &= ~(HlCond.LightDamage | HlCond.HeavyDamage);
     }
