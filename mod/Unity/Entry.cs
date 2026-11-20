@@ -342,8 +342,8 @@ public class Entry : MelonMod
             t.Fired = true;
             if (_graph is not null && t.EntityIndex >= 0 && t.EntityIndex < _graph.Nodes.Count)
                 _dispatcher.Fire(_graph.Nodes[t.EntityIndex], $"trigger {t.Classname}[{t.Landmark}]");
-            if (t.Classname == "trigger_changelevel" && t.Map.Length > 0)
-                LoadNamedMap(t.Map);
+            if (t.Classname == "trigger_changelevel")
+                LoggerInstance.Msg($"trigger_changelevel -> {t.Map} (level change is off, staying in {System.IO.Path.GetFileName(_lastMap)})");
         }
     }
 
