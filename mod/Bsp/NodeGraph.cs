@@ -47,7 +47,7 @@ public sealed class NodeGraph
                     * Unity.MapBuilder.UnitScale * Unity.MapBuilder.UnitScale;
         var links = 0;
         // Half-Life's baked graph has a bounded degree; keep the nearest few
-        // neighbours instead of every node inside the radius.
+        // reachable neighbours instead of every node inside the radius.
         const int maxDegree = 6;
         var candidates = new List<(int other, float sq)>();
         for (var i = 0; i < g.Nodes.Count; i++)
@@ -57,9 +57,15 @@ public sealed class NodeGraph
             {
                 if (j == i)
                     continue;
-                var sq = (g.Nodes[i].Pos - g.Nodes[j].Pos).sqrMagnitude;
-                if (sq <= maxSq)
-                    candidates.Add((j, sq));
+                var d = g.Nodes[j].Pos - g.Nodes[i].Pos;
+                var sq = d.sqrMagnitude;
+                if (sq > maxSq)
+                    continue;
+                // drop links a wall would block
+                if (Physics.Raycast(g.Nodes[i].Pos + Vector3.up * 0.5f, d.normalized,
+                        d.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                    continue;
+                candidates.Add((j, sq));
             }
             candidates.Sort((a, b) => a.sq.CompareTo(b.sq));
             for (var k = 0; k < candidates.Count && k < maxDegree; k++)
