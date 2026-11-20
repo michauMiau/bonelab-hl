@@ -16,6 +16,10 @@ public static class HlSpawner
     static string _dir;
     static string _pending;
     static bool _boundsLogged;
+    static readonly List<HlNpc> _brains = new();
+
+    /// <summary>Set by Entry: what happens when a monster lands a hit.</summary>
+    public static Action<float, Vector3> OnPlayerHurt;
 
     public static void Init(string modelDir, Action<string> log)
     {
@@ -99,6 +103,15 @@ public static class HlSpawner
             if (seq is not null && avatar.Play(seq))
                 log("playing " + seq);
             _live.Add(avatar);
+            var modelStem = Path.GetFileNameWithoutExtension(path);
+            var npc = new HlNpc(file, avatar, go, "monster_" + modelStem, "", 0);
+            npc.Brain = new HlMonsterBrain(npc, HlMonsterBrain.KindFor("monster_" + modelStem, modelStem))
+            {
+                PlayerHurt = OnPlayerHurt,
+                Graph = HlNpcSpawner.Graph,
+                ViewDistance = HlNpcSpawner.ViewDistance
+            };
+            _brains.Add(npc);
             log("spawned at " + at);
         }
         catch (Exception e)
@@ -129,6 +142,13 @@ public static class HlSpawner
                 }
                 _boundsLogged = true;
             }
+        }
+        if (_brains.Count > 0)
+        {
+            var head = Player.Head;
+            if (head is not null)
+                foreach (var n in _brains)
+                    n.Brain?.Tick(dt, head.position, 0.55f, log0);
         }
     }
 

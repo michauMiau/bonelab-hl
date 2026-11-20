@@ -15,6 +15,7 @@ public sealed class Config
     public bool HlSkin = true;
     public bool HlFlipV = false;
     public bool HlNpcs = true;
+    public float HlView = 55f;
     public int HlBodyValue;
     public int HlSkinValue;
     public bool HlHitboxes = true;
@@ -80,6 +81,7 @@ public sealed class Config
                 case "hl_skin": cfg.HlSkin = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "hl_flip_v": cfg.HlFlipV = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "hl_npcs": cfg.HlNpcs = val == "1" || val.ToLowerInvariant() == "true"; break;
+                case "hl_view": if (float.TryParse(val, out var vv)) cfg.HlView = vv; break;
                 case "hl_body": if (int.TryParse(val, out var bv)) cfg.HlBodyValue = bv; break;
                 case "hl_skin_index": if (int.TryParse(val, out var sv)) cfg.HlSkinValue = sv; break;
                 case "hl_hitboxes": cfg.HlHitboxes = val == "1" || val.ToLowerInvariant() == "true"; break;

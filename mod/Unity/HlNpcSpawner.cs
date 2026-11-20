@@ -74,6 +74,9 @@ public static class HlNpcSpawner
     /// <summary>Set by Entry: what happens when a monster lands a hit.</summary>
     public static Action<float, Vector3> OnPlayerHurt;
 
+    /// <summary>Set by Entry: sight range in metres (HL1 m_flDistLook 2048 units).</summary>
+    public static float ViewDistance = 55f;
+
     public static void Update(float dt)
     {
         if (_live.Count == 0)
@@ -188,7 +191,8 @@ public static class HlNpcSpawner
             npc.Brain = new HlMonsterBrain(npc, HlMonsterBrain.KindFor(classname, model))
             {
                 PlayerHurt = OnPlayerHurt,
-                Graph = Graph
+                Graph = Graph,
+                ViewDistance = ViewDistance
             };
             _live.Add(npc);
             return true;

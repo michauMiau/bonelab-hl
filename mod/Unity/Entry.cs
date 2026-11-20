@@ -139,6 +139,8 @@ public class Entry : MelonMod
         HlAvatar.Skin = _config.HlSkinValue;
         HlAvatar.HitboxesEnabled = _config.HlHitboxes;
         HlSpawner.Init(_modelDir, LoggerInstance.Msg);
+        HlSpawner.OnPlayerHurt = HurtPlayer;
+        HlNpcSpawner.ViewDistance = _config.HlView;
         if (_config.HlNpcs)
         {
             HlNpcSpawner.Init(_modelDir, MapBuilder.FindShader(), LoggerInstance.Msg);
