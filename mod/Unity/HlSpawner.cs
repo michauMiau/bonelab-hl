@@ -147,8 +147,16 @@ public static class HlSpawner
         {
             var head = Player.Head;
             if (head is not null)
+            {
+                var root = Player.RigManager is not null ? Player.RigManager.gameObject.transform : null;
                 foreach (var n in _brains)
-                    n.Brain?.Tick(dt, head.position, 0.55f, log0);
+                {
+                    if (n.Brain is null)
+                        continue;
+                    n.Brain.PlayerRoot = root;
+                    n.Brain.Tick(dt, head.position, 0.55f, log0);
+                }
+            }
         }
     }
 

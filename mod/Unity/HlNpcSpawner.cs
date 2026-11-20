@@ -85,11 +85,16 @@ public static class HlNpcSpawner
         if (head is null)
             return; // the rig does not exist yet (hub, or before the teleport)
         var player = head.position;
-        var eye = 0.55f;
+        const float eye = 0.55f;
+        var root = Player.RigManager is not null ? Player.RigManager.gameObject.transform : null;
         foreach (var npc in _live)
         {
             npc.Tick(dt, _log);
-            npc.Brain?.Tick(dt, player, eye, _log);
+            if (npc.Brain is not null)
+            {
+                npc.Brain.PlayerRoot = root;
+                npc.Brain.Tick(dt, player, eye, _log);
+            }
         }
     }
 

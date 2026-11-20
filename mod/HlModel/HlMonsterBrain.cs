@@ -81,6 +81,7 @@ public sealed class HlMonsterBrain
     public bool Ranged;
     bool _reported;
     public HL1MapLoader.Bsp.NodeGraph Graph;
+    public Transform PlayerRoot;
     System.Collections.Generic.List<Vector3> Path;
     int PathIndex;
 
@@ -204,7 +205,7 @@ public sealed class HlMonsterBrain
         return HasLineOfSight(eye, target);
     }
 
-    /// <summary>Raycast that ignores this monster's own hitboxes.</summary>
+    /// <summary>Raycast that ignores this monster's own hitboxes and the player's body.</summary>
     bool HasLineOfSight(Vector3 from, Vector3 to)
     {
         var dir = to - from;
@@ -216,7 +217,7 @@ public sealed class HlMonsterBrain
         {
             if (!Physics.Raycast(from, dir, out var hit, dist, ~0, QueryTriggerInteraction.Ignore))
                 return true;
-            if (!hit.collider.transform.IsChildOf(Npc.Root.transform))
+            if (!Owned(hit.collider))
                 return false;
             from = hit.point + dir * 0.02f;
             dist -= hit.distance + 0.02f;
@@ -224,6 +225,13 @@ public sealed class HlMonsterBrain
                 return true;
         }
         return true;
+    }
+
+    bool Owned(Collider c)
+    {
+        var t = c.transform;
+        return t.IsChildOf(Npc.Root.transform)
+            || PlayerRoot is not null && t.IsChildOf(PlayerRoot);
     }
 
     public void Tick(float dt, Vector3 player, float eyeHeight, Action<string> log)
@@ -538,5 +546,5 @@ public sealed class HlMonsterBrain
 
     bool WhiskerBlocked(Vector3 origin, Vector3 dir, float dist, out RaycastHit hit) =>
         Physics.Raycast(origin, dir, out hit, dist, ~0, QueryTriggerInteraction.Ignore)
-        && !hit.collider.transform.IsChildOf(Npc.Root.transform);
+        && !Owned(hit.collider);
 }
