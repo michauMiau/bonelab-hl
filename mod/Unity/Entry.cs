@@ -536,8 +536,9 @@ public class Entry : MelonMod
                 continue;
             foreach (var root in sc.GetRootGameObjects())
             {
-                LoggerInstance.Msg($"root names: {sc.name}/{root.name} renderers={root.GetComponentsInChildren<Renderer>(true).Length}");
-                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                var all = root.GetComponentsInChildren<Renderer>(true);
+                var hiddenHere = 0;
+                foreach (var r in all)
                 {
                     if (IsOurs(r.transform))
                         continue;
@@ -545,7 +546,9 @@ public class Entry : MelonMod
                         continue;
                     r.enabled = false;
                     hidden++;
+                    hiddenHere++;
                 }
+                LoggerInstance.Msg($"root names: {sc.name}/{root.name} renderers={all.Length} hidden={hiddenHere}");
                 foreach (var c in root.GetComponentsInChildren<Collider>(true))
                 {
                     if (IsOurs(c.transform))
