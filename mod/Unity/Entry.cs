@@ -280,7 +280,7 @@ public class Entry : MelonMod
         EntityPlacer.Apply(_bsp, LoggerInstance.Msg);
         _triggers = TriggerBuilder.Build(_bsp, LoggerInstance.Msg);
         _graph = Bsp.IoGraphBuilder.Build(_bsp);
-        HlNpcSpawner.Graph = Bsp.NodeGraph.Build(_bsp, 96f, LoggerInstance.Msg);
+        HlNpcSpawner.Graph = Bsp.NodeGraph.Build(_bsp, 128f, LoggerInstance.Msg);
         _dispatcher = new Dispatcher(_bsp, _graph, _moving, LoggerInstance.Msg);
         if (_config.HlNpcs)
             HlNpcSpawner.SpawnFromBsp(_bsp);

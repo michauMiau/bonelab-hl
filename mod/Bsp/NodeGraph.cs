@@ -43,7 +43,8 @@ public sealed class NodeGraph
             log?.Invoke("node graph: no info_node entities");
             return g;
         }
-        var maxSq = linkDistance * linkDistance;
+        var maxSq = linkDistance * linkDistance
+                    * Unity.MapBuilder.UnitScale * Unity.MapBuilder.UnitScale;
         var links = 0;
         for (var i = 0; i < g.Nodes.Count; i++)
         for (var j = i + 1; j < g.Nodes.Count; j++)
