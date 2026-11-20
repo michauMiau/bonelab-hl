@@ -46,14 +46,31 @@ public sealed class NodeGraph
         var maxSq = linkDistance * linkDistance
                     * Unity.MapBuilder.UnitScale * Unity.MapBuilder.UnitScale;
         var links = 0;
+        // Half-Life's baked graph has a bounded degree; keep the nearest few
+        // neighbours instead of every node inside the radius.
+        const int maxDegree = 6;
+        var candidates = new List<(int other, float sq)>();
         for (var i = 0; i < g.Nodes.Count; i++)
-        for (var j = i + 1; j < g.Nodes.Count; j++)
         {
-            if ((g.Nodes[i].Pos - g.Nodes[j].Pos).sqrMagnitude > maxSq)
-                continue;
-            g.Nodes[i].Links.Add(j);
-            g.Nodes[j].Links.Add(i);
-            links++;
+            candidates.Clear();
+            for (var j = 0; j < g.Nodes.Count; j++)
+            {
+                if (j == i)
+                    continue;
+                var sq = (g.Nodes[i].Pos - g.Nodes[j].Pos).sqrMagnitude;
+                if (sq <= maxSq)
+                    candidates.Add((j, sq));
+            }
+            candidates.Sort((a, b) => a.sq.CompareTo(b.sq));
+            for (var k = 0; k < candidates.Count && k < maxDegree; k++)
+            {
+                var other = candidates[k].other;
+                if (g.Nodes[i].Links.Contains(other))
+                    continue;
+                g.Nodes[i].Links.Add(other);
+                g.Nodes[other].Links.Add(i);
+                links++;
+            }
         }
         log?.Invoke($"node graph: {g.Nodes.Count} nodes, {links} links (max {linkDistance} HL units)");
         return g;
