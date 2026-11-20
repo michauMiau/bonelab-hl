@@ -66,19 +66,19 @@ public static class MapBuilder
     {
         var all = UnityEngine.Resources.FindObjectsOfTypeAll<Shader>();
         _shaderLog?.Invoke($"shaders loaded: {all.Length}");
-        Shader urpUnlit = null, urpLit = null, fallback = null;
+        Shader urpUnlit = null, litmas = null, fallback = null;
         foreach (var s in all)
         {
             var n = s.name;
-            if (n == "Universal Render Pipeline/Unlit" || n == "SLZ/LitMAS/LitMAS Standard") urpUnlit ??= s;
-            else if (n == "SLZ/Icon Billboard") urpLit ??= s;
+            if (n == "Universal Render Pipeline/Unlit") urpUnlit ??= s;
+            else if (n == "SLZ/LitMAS/LitMAS Standard") litmas ??= s;
             else if (fallback is null && n == "Unlit/Texture") fallback = s;
         }
         var names = new List<string>();
         foreach (var s in all)
             names.Add(s.name);
         _shaderLog?.Invoke("shader names: " + string.Join(", ", names));
-        var pick = urpUnlit ?? urpLit ?? fallback ?? Shader.Find("Unlit/Texture");
+        var pick = urpUnlit ?? litmas ?? fallback ?? Shader.Find("Unlit/Texture");
         if (pick is not null)
             return pick;
         foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())
