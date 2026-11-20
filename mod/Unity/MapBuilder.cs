@@ -118,7 +118,7 @@ public static class MapBuilder
     public static bool ApplySurfaces;
     public static bool FlipV;
     public static bool FlipWinding;
-    public static bool FlipU = true;
+    public static bool FlipU = false;
     public static string DumpDir = "";
 
     public static string UvRange(Mesh mesh)

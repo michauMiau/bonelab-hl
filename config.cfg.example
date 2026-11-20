@@ -18,7 +18,7 @@ hide_hub = false          # hide/mute the hub scene, its fog and ambience
 show_triggers = false     # render aaatrigger faces so the volumes are visible
 
 # Texture orientation, in case a map needs the other way
-flip_u = true
+flip_u = false
 flip_v = false
 flip_winding = false
 
