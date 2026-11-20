@@ -506,6 +506,30 @@ public class Entry : MelonMod
 
     static bool IsEnv(GameObject root) => root.name.StartsWith("//-----ENVIRONMENT", System.StringComparison.Ordinal);
 
+    static void HideHubDecals(System.Action<string> log)
+    {
+        foreach (var sc in EnumerateScenes())
+        {
+            if (!sc.isLoaded)
+                continue;
+            foreach (var root in sc.GetRootGameObjects())
+            {
+                if (!root.name.Contains("Decal"))
+                    continue;
+                var rends = root.GetComponentsInChildren<Renderer>(true);
+                foreach (var r in rends)
+                {
+                    log($"decal: {sc.name}/{root.name}/{r.name} enabled={r.enabled}");
+                    r.enabled = false;
+                }
+                foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    log($"decal component: {mb.GetType().FullName}");
+                }
+            }
+        }
+    }
+
     bool IsOurs(Transform t)
     {
         if (t is null)
@@ -567,6 +591,7 @@ public class Entry : MelonMod
                 }
             }
         }
+        HideHubDecals(LoggerInstance.Msg);
         LoggerInstance.Msg($"hide_hub: {hidden} renderers disabled across {UnityEngine.SceneManagement.SceneManager.sceneCount} scenes");
         foreach (var sc in EnumerateScenes())
         {
