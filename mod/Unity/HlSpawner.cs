@@ -17,6 +17,7 @@ public static class HlSpawner
     static string _pending;
     static bool _boundsLogged;
     static readonly List<HlNpc> _brains = new();
+    static Vector3 _playerPos;
 
     /// <summary>Set by Entry: what happens when a monster lands a hit.</summary>
     public static Action<float, Vector3> OnPlayerHurt;
@@ -95,6 +96,11 @@ public static class HlSpawner
 
             var go = new GameObject("HL1NPC:" + Path.GetFileNameWithoutExtension(path));
             go.transform.position = at;
+            // face the player: a monster that spawns in front of you should be
+            // looking at you, not at the wall behind
+            var toPlayer = _playerPos - at;
+            if (toPlayer.sqrMagnitude > 0.01f)
+                go.transform.rotation = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
 
             var avatar = HlAvatar.Create(file, go.transform, _shader, log, HlAvatar.HitboxesEnabled);
             avatar.UnitScale = 0.0254f;
@@ -122,6 +128,9 @@ public static class HlSpawner
 
     public static void Update(float dt)
     {
+        var headNow = Player.Head;
+        if (headNow is not null)
+            _playerPos = headNow.position;
         if (_pending is not null && TryAnchor(out var at, log0))
         {
             var path = _pending;
@@ -148,6 +157,7 @@ public static class HlSpawner
             var head = Player.Head;
             if (head is not null)
             {
+                _playerPos = head.position;
                 var root = Player.RigManager is not null ? Player.RigManager.gameObject.transform : null;
                 foreach (var n in _brains)
                 {
