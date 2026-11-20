@@ -21,6 +21,7 @@ public class Entry : MelonMod
     string _mapDir;
     string _modelDir;
     List<TriggerVolume> _triggers = new();
+    readonly System.Collections.Generic.HashSet<GameObject> _hideDone = new();
     Dispatcher _dispatcher;
     IoGraph _graph;
     Dictionary<string, List<MovingEntity>> _moving;
@@ -536,6 +537,8 @@ public class Entry : MelonMod
                 continue;
             foreach (var root in sc.GetRootGameObjects())
             {
+                if (!_hideDone.Add(root))
+                    continue;
                 var all = root.GetComponentsInChildren<Renderer>(true);
                 var hiddenHere = 0;
                 foreach (var r in all)
