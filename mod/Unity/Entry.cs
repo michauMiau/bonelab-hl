@@ -274,7 +274,9 @@ public class Entry : MelonMod
             _rebuilding = false;
         }
         _housekeep++;
-        if (_housekeep % 240 == 0 && _config.HideHub)
+        // the periodic re-assert is off: it kept deleting UI, dev tools and
+        // anything that spawned after the first pass
+        if (_config.HideHub && _map is not null && _housekeep == 300)
             HideHub();
 
         if (_map is null || _placed || _bsp is null)
@@ -502,6 +504,8 @@ public class Entry : MelonMod
         return false;
     }
 
+    static bool IsEnv(GameObject root) => root.name.StartsWith("//-----ENVIRONMENT", System.StringComparison.Ordinal);
+
     bool IsOurs(Transform t)
     {
         if (t is null)
@@ -543,7 +547,7 @@ public class Entry : MelonMod
                 var hiddenHere = 0;
                 foreach (var r in all)
                 {
-                    if (IsOurs(r.transform))
+                    if (IsOurs(r.transform) || !IsEnv(root))
                         continue;
                     if (!r.enabled)
                         continue;
@@ -554,7 +558,7 @@ public class Entry : MelonMod
                 LoggerInstance.Msg($"root names: {sc.name}/{root.name} renderers={all.Length} hidden={hiddenHere}");
                 foreach (var c in root.GetComponentsInChildren<Collider>(true))
                 {
-                    if (IsOurs(c.transform))
+                    if (IsOurs(c.transform) || !IsEnv(root))
                         continue;
                     if (!c.enabled)
                         continue;

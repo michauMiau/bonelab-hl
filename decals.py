@@ -39,7 +39,7 @@ S = [struct.unpack_from('<i', surf, o)[0] for o in range(0, len(surf) - 3, 4)]
 faces = lump(7)
 out = []
 for o in range(0, len(faces) - 19, 20):
-    planenum, side, loff, ti_ = struct.unpack_from('<hhih', faces, o)
+    planenum, side, loff, numedges, ti_ = struct.unpack_from("<hhihh", faces, o)
     if ti_ < 0 or ti_ >= len(texinfo):
         continue
     vecs, mt = texinfo[ti_]
