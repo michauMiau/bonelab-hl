@@ -79,10 +79,10 @@ public static class HlNpcSpawner
         if (_live.Count == 0)
             return;
         var head = Player.Head;
-        var player = head is not null ? head.position
-            : Camera.main is not null ? Camera.main.transform.position
-            : Vector3.zero;
-        var eye = head is not null ? 0.55f : 1.6f;
+        if (head is null)
+            return; // the rig does not exist yet (hub, or before the teleport)
+        var player = head.position;
+        var eye = 0.55f;
         foreach (var npc in _live)
         {
             npc.Tick(dt, _log);
