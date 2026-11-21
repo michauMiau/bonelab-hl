@@ -136,9 +136,10 @@ public static class BakedAtlasBuilder
         if (tex.Width <= 0 || tex.Height <= 0)
             return;
         var baseRgb = tex.ToRgb24();
+        var fullbright = tex.Name.Length > 0 && tex.Name[0] == '~';
         var lmGain = new float[256];
         for (var i = 0; i < 256; i++)
-            lmGain[i] = MathF.Pow(i / 255f, 1f / Math.Max(Gamma, 0.01f)) * Gain;
+            lmGain[i] = fullbright ? Gain : MathF.Pow(i / 255f, 1f / Math.Max(Gamma, 0.01f)) * Gain;
         var tw = tex.Width;
         var th = tex.Height;
         var lm = mesh.LmSamples;
