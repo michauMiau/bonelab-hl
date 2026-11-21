@@ -98,6 +98,7 @@ public class Entry : MelonMod
         MapBuilder.UnitScale = _config.Scale;
         MapBuilder.DumpAtlas = _config.DumpAtlas;
         Unity.BakedAtlas.DebugTextures = _config.DebugTextures;
+        Unity.BakedAtlas.DebugRects = _config.DebugRects;
         Unity.BakedAtlas.Log = LoggerInstance.Msg;
         Unity.BakedAtlas.DebugRectDump = (page, x, y, w, h, name) =>
         {
