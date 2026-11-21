@@ -59,6 +59,10 @@ public static class EntityPlacer
             go.transform.position = pending.Value.pos;
             go.transform.rotation = pending.Value.rot;
             rig.TeleportEvent(go.transform);
+            // the game respawns at RigManager.checkpointPosition, so writing it here
+            // is what keeps the player on info_player_start after a death
+            rig.checkpointPosition = pending.Value.pos;
+            rig.checkpointFwd = pending.Value.rot * Vector3.forward;
             log($"player teleported to the spawn point (head was {(Player.Head != null ? "present" : "null")})");
             PendingSpawn = null;
         }
