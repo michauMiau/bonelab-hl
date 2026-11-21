@@ -123,6 +123,8 @@ public static class MapBuilder
     public static bool FlipWinding;
     public static bool FlipU = false;
     public static float AlphaCutoff = 0.5f;
+    public static bool LogTextureAlpha = true;
+    public static System.Action<string> AlphaLog;
     public static string DumpDir = "";
 
     public static string UvRange(Mesh mesh)
@@ -179,6 +181,20 @@ public static class MapBuilder
             pixels[i] = new Color32(page.Pixels[i * 4], page.Pixels[i * 4 + 1], page.Pixels[i * 4 + 2], page.Pixels[i * 4 + 3]);
         tex.SetPixels32(pixels);
         tex.Apply(false, false);
+        if (LogTextureAlpha)
+        {
+            float mn = 255f, mx = 0f; var zeros = 0; var n = 0;
+            for (var y = 0; y < page.Size; y += 7)
+                for (var x = 0; x < page.Size; x += 7)
+                {
+                    var a = tex.GetPixel(x, y).a;
+                    if (a < mn) mn = a;
+                    if (a > mx) mx = a;
+                    if (a < 0.05f) zeros++;
+                    n++;
+                }
+            AlphaLog?.Invoke($"texture alpha: min {mn:F3} max {mx:F3} nearZero {zeros}/{n}");
+        }
         return tex;
     }
 
