@@ -97,6 +97,19 @@ public class Entry : MelonMod
         _config ??= Config.Load(cfgPath, LoggerInstance.Msg);
         MapBuilder.UnitScale = _config.Scale;
         MapBuilder.DumpAtlas = _config.DumpAtlas;
+        Unity.BakedAtlas.DebugTextures = _config.DebugTextures;
+        Unity.BakedAtlas.Log = LoggerInstance.Msg;
+        Unity.BakedAtlas.DebugRectDump = (page, x, y, w, h, name) =>
+        {
+            var dir = Path.Combine(root, "atlas");
+            Directory.CreateDirectory(dir);
+            var tex = new Texture2D(page.Size, page.Size, TextureFormat.RGBA32, false);
+            tex.SetPixels32(ToColors(page.Pixels));
+            tex.Apply();
+            var safe = name.Replace('/', '_').Replace('\\', '_');
+            File.WriteAllBytes(Path.Combine(dir, "rect_" + safe + ".png"), tex.EncodeToPNG());
+            UnityEngine.Object.Destroy(tex);
+        };
         MapBuilder.NoCull = _config.NoCull;
         MapBuilder.RenderLayer = _config.Layer;
         EntityPlacer.Enabled = _config.Teleport;
@@ -655,6 +668,14 @@ public class Entry : MelonMod
             }
         }
         LoggerInstance.Msg($"hide_hub: {audio} looping sources muted");
+    }
+
+    static Color32[] ToColors(byte[] px)
+    {
+        var c = new Color32[px.Length / 4];
+        for (var i = 0; i < c.Length; i++)
+            c[i] = new Color32(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], px[i * 4 + 3]);
+        return c;
     }
 
     void LoadWads()

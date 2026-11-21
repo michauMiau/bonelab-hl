@@ -23,6 +23,11 @@ public sealed class Page
 
 public sealed class BakedAtlas
 {
+    public static bool DebugRects = false;
+    public static string DebugTextures = "";
+    public static System.Action<string> Log;
+    public static System.Action<Page, int, int, int, int, string> DebugRectDump;
+
     public List<Page> Pages { get; } = new();
     public int FaceCount;
     public long PixelCount;
@@ -97,6 +102,15 @@ public static class BakedAtlasBuilder
             var mesh = meshes[meshIndex];
             BakeInto(page, mesh, textures[mesh.Texture], rx - 1, ry - 1, x0, y0, w, h);
             page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx - 1, TexY = ry - 1 });
+            if (BakedAtlas.DebugRects)
+                BakedAtlas.Log?.Invoke($"atlas rect: {mesh.Texture} x={x0} y={y0} w={w} h={h} texX={rx - 1} texY={ry - 1} src={textures[mesh.Texture].Width}x{textures[mesh.Texture].Height}");
+            if (BakedAtlas.DebugTextures.Length > 0)
+            {
+                var want = new System.Collections.Generic.HashSet<string>(BakedAtlas.DebugTextures.Split(','),
+                    System.StringComparer.OrdinalIgnoreCase);
+                if (want.Contains(mesh.Texture))
+                    BakedAtlas.DebugRectDump?.Invoke(page, x0, y0, w, h, mesh.Texture);
+            }
             atlas.PixelCount += (long)w * h;
             x0 += w;
             rowH = Math.Max(rowH, h);

@@ -32,6 +32,7 @@ public sealed class Config
     public bool DebugAtlas;
     public bool ShowTriggers;
     public bool DumpAtlas = false;
+    public string DebugTextures = "";
     public float Gain = 1f;
     public float Gamma = 1f;
 
@@ -62,6 +63,7 @@ public sealed class Config
                 case "gamma": if (float.TryParse(val, out var gm) && gm >= 1f && gm <= 3f) cfg.Gamma = gm; break;
                 case "gain": if (float.TryParse(val, out var g) && g > 0f && g <= 8f) cfg.Gain = g;
                     break;
+                case "debug_textures": cfg.DebugTextures = val; break;
                 case "dump_atlas": cfg.DumpAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "show_triggers": cfg.ShowTriggers = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "debug_atlas": cfg.DebugAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
