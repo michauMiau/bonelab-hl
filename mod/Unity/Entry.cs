@@ -97,6 +97,7 @@ public class Entry : MelonMod
         _config ??= Config.Load(cfgPath, LoggerInstance.Msg);
         MapBuilder.UnitScale = _config.Scale;
         MapBuilder.DumpAtlas = _config.DumpAtlas;
+        MapBuilder.AlphaCutoff = _config.AlphaCutoff;
         Unity.BakedAtlas.DebugTextures = _config.DebugTextures;
         Unity.BakedAtlas.DebugRects = _config.DebugRects;
         Unity.BakedAtlas.Log = LoggerInstance.Msg;

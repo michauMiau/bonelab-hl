@@ -34,7 +34,9 @@ public static class MapBuilder
             mat.SetFloat("_Cull", 0f);
             mat.SetFloat("_ZWrite", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
-            mat.SetFloat("_Cutoff", 0.5f);
+            mat.SetFloat("_Cutoff", AlphaCutoff);
+            mat.renderQueue = 2450;
+            mat.EnableKeyword("_ALPHATEST_ON");
             log?.Invoke($"material props: hasCutoff {mat.HasProperty("_Cutoff")} hasBaseMap {mat.HasProperty("_BaseMap")} hasMainTex {mat.HasProperty("_MainTex")} queue {mat.renderQueue}");
             log?.Invoke($"alpha test: shader {mat.shader.name} keyword {mat.IsKeywordEnabled("_ALPHATEST_ON")} cutoff {mat.GetFloat("_Cutoff")}");
             mr.sharedMaterial = mat;
@@ -120,6 +122,7 @@ public static class MapBuilder
     public static bool FlipV;
     public static bool FlipWinding;
     public static bool FlipU = false;
+    public static float AlphaCutoff = 0.5f;
     public static string DumpDir = "";
 
     public static string UvRange(Mesh mesh)
