@@ -35,6 +35,7 @@ public static class MapBuilder
             mat.SetFloat("_ZWrite", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
             mat.SetFloat("_Cutoff", 0.5f);
+            log?.Invoke($"material props: hasCutoff {mat.HasProperty("_Cutoff")} hasBaseMap {mat.HasProperty("_BaseMap")} hasMainTex {mat.HasProperty("_MainTex")} queue {mat.renderQueue}");
             log?.Invoke($"alpha test: shader {mat.shader.name} keyword {mat.IsKeywordEnabled("_ALPHATEST_ON")} cutoff {mat.GetFloat("_Cutoff")}");
             mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
