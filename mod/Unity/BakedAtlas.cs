@@ -104,6 +104,13 @@ public static class BakedAtlasBuilder
             page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx - 1, TexY = ry - 1 });
             if (BakedAtlas.DebugRects)
                 BakedAtlas.Log?.Invoke($"atlas rect: {mesh.Texture} x={x0} y={y0} w={w} h={h} texX={rx - 1} texY={ry - 1} src={textures[mesh.Texture].Width}x{textures[mesh.Texture].Height}");
+            if (BakedAtlas.DebugRects)
+            {
+                var z = 0;
+                for (var q = 0; q < w * h; q++)
+                    if (page.Pixels[((y0 + q / w) * page.Size + (x0 + q % w)) * 4 + 3] == 0) z++;
+                BakedAtlas.Log?.Invoke($"   alpha0 in {mesh.Texture}: {z}/{w * h}");
+            }
             if (BakedAtlas.DebugTextures.Length > 0)
             {
                 var want = new System.Collections.Generic.HashSet<string>(BakedAtlas.DebugTextures.Split(','),
