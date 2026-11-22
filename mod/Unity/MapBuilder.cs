@@ -23,7 +23,8 @@ public static class MapBuilder
         {
             var go = new GameObject("Atlas" + page.Size);
             go.transform.SetParent(root.transform, false);
-            var mesh = BuildMesh(page, meshes);
+            var mesh = BuildMesh(page, meshes, false);
+            var cut = BuildMesh(page, meshes, true);
             var mf = go.AddComponent<MeshFilter>();
             mf.sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
@@ -50,6 +51,25 @@ public static class MapBuilder
             }
             log?.Invoke($"alpha test: shader {mat.shader.name} keyword {mat.IsKeywordEnabled("_ALPHATEST_ON")} cutoff {mat.GetFloat("_Cutoff")}");
             mr.sharedMaterial = mat;
+            if (cut.triangles.Length > 0 && mat.HasProperty("_Surface"))
+            {
+                var cgo = new GameObject("AtlasCutout" + page.Size);
+                cgo.transform.SetParent(root.transform, false);
+                var cmf = cgo.AddComponent<MeshFilter>();
+                cmf.sharedMesh = cut;
+                var cmr = cgo.AddComponent<MeshRenderer>();
+                var cmat = new Material(shader) { name = "HL1AtlasCutout" + page.Size };
+                cmat.SetTexture("_MainTex", tex);
+                cmat.SetTexture("_BaseMap", tex);
+                cmat.SetFloat("_Cull", 0f);
+                cmat.SetFloat("_ZWrite", 0f);
+                cmat.SetFloat("_Surface", 1f);
+                cmat.SetFloat("_AlphaClip", 0f);
+                cmat.EnableKeyword("_ALPHATEST_ON");
+                cmat.renderQueue = 3000;
+                cmr.sharedMaterial = cmat;
+                log?.Invoke($"cutout: {cut.triangles.Length / 3} triangles on a transparent material (_Surface 1)");
+            }
             var col = go.AddComponent<MeshCollider>();
             if (ApplySurfaces)
             if (ApplySurfaces && page.Rects.Count > 0)
@@ -275,7 +295,7 @@ public static class MapBuilder
         return tex;
     }
 
-    public static Mesh BuildMesh(Page page, List<FaceMesh> meshes)
+    public static Mesh BuildMesh(Page page, List<FaceMesh> meshes, bool cutout)
     {
         var verts = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector3>();
         var uvs = new Il2CppSystem.Collections.Generic.List<UnityEngine.Vector2>();
@@ -287,6 +307,8 @@ public static class MapBuilder
             var m = meshes[r.MeshIndex];
             var n = m.Positions.Length;
             if (n < 3) continue;
+            var name0 = m.Texture.Length > 0 ? m.Texture[0] : '\0';
+            if ((name0 == '{') != cutout) continue;
             var baseIndex = verts.Count;
             var normal = ToUnityDir(m.PlaneNormal);
             var flip = FlipWinding ^ NeedsFlip(m);

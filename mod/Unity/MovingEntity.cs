@@ -65,7 +65,7 @@ public static class MovingEntityBuilder
             var go = new GameObject("HL1Move_" + cn);
             go.transform.SetParent(parent, false);
             var mf = go.AddComponent<MeshFilter>();
-            mf.sharedMesh = MapBuilder.BuildMesh(atlas.Pages[0], faces);
+            mf.sharedMesh = MapBuilder.BuildMesh(atlas.Pages[0], faces, false);
             var mr = go.AddComponent<MeshRenderer>();
             var mat = new Material(shader) { name = "HL1MoveMat" };
             var tex = PageTexture(atlas.Pages[0]);
