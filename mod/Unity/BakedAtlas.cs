@@ -65,8 +65,10 @@ public static class BakedAtlasBuilder
             }
             var x = (int)MathF.Floor(Min(mesh.S));
             var y = (int)MathF.Floor(Min(mesh.T));
-            var w = (int)MathF.Ceiling(Max(mesh.S)) - x;
-            var h = (int)MathF.Ceiling(Max(mesh.T)) - y;
+            var texW = textures[mesh.Texture].Width;
+            var texH = textures[mesh.Texture].Height;
+            var w = Math.Min((int)MathF.Ceiling(Max(mesh.S)) - x, texW);
+            var h = Math.Min((int)MathF.Ceiling(Max(mesh.T)) - y, texH);
             if (w <= 0 || h <= 0)
                 continue;
             rects.Add((i, x, y, w, h));
@@ -143,7 +145,8 @@ public static class BakedAtlasBuilder
         if (tex.Width <= 0 || tex.Height <= 0)
             return;
         var baseRgb = tex.ToRgb24();
-        var fullbright = tex.Name.Length > 0 && tex.Name[0] == '~';
+        var name0 = tex.Name.Length > 0 ? tex.Name[0] : '\0';
+        var fullbright = name0 == '~' || (name0 == 's' && tex.Name.Equals("sky", System.StringComparison.OrdinalIgnoreCase));
         var lmGain = new float[256];
         for (var i = 0; i < 256; i++)
             lmGain[i] = fullbright ? Gain : MathF.Pow(i / 255f, 1f / Math.Max(Gamma, 0.01f)) * Gain;
