@@ -85,13 +85,27 @@ public static class MapBuilder
             return;
         var s0 = m.S[0];
         var t0 = m.T[0];
+        var n = m.Positions.Length;
         Vector3 P(float s, float t)
         {
-            var k = new Bsp.BspVector3(
-                m.Positions[0].X + m.SAxis[0] * (s - s0) / sl2 + m.TAxis[0] * (t - t0) / tl2,
-                m.Positions[0].Y + m.SAxis[1] * (s - s0) / sl2 + m.TAxis[1] * (t - t0) / tl2,
-                m.Positions[0].Z + m.SAxis[2] * (s - s0) / sl2 + m.TAxis[2] * (t - t0) / tl2);
-            return ToUnityPoint(k);
+            for (var i = 1; i + 1 < n; i++)
+            {
+                var ax = m.S[0]; var ay = m.T[0];
+                var bx = m.S[i]; var by = m.T[i];
+                var cx = m.S[i + 1]; var cy = m.T[i + 1];
+                var d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+                if (Math.Abs(d) < 1e-12f) continue;
+                var u = ((by - cy) * (s - cx) + (cx - bx) * (t - cy)) / d;
+                var v = ((cy - ay) * (s - cx) + (ax - cx) * (t - cy)) / d;
+                var w = 1f - u - v;
+                if (u < -0.01f || v < -0.01f || w < -0.01f) continue;
+                var p0 = m.Positions[0]; var p1 = m.Positions[i]; var p2 = m.Positions[i + 1];
+                return ToUnityPoint(new Bsp.BspVector3(
+                    p0.X * w + p1.X * u + p2.X * v,
+                    p0.Y * w + p1.Y * u + p2.Y * v,
+                    p0.Z * w + p1.Z * u + p2.Z * v));
+            }
+            return ToUnityPoint(m.Positions[0]);
         }
         var quads = 0;
         for (var yy = 0; yy < r.Height; yy++)
@@ -354,7 +368,7 @@ public static class MapBuilder
             var baseIndex = verts.Count;
             var normal = ToUnityDir(m.PlaneNormal);
             var flip = FlipWinding ^ NeedsFlip(m);
-            if (name0 == '{')
+            if (name0 == '{' && r.Width > 1 && r.Height > 1)
             {
                 BuildHoles(page, r, m, flip, normal, verts, uvs, normals, tris);
                 continue;
