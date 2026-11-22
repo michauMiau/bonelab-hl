@@ -56,6 +56,10 @@ var atlas = LightmapAtlas.FittingSize(sizes);
 var rects = LightmapAtlas.Pack(sizes, atlas);
 Check("atlas pack", rects.Count == sizes.Count, $"{atlas}x{atlas} for {sizes.Count} rects");
 
+var ladders = MeshBuilder.LadderFaces;
+var byTex = ladders.GroupBy(m => m.Texture).Select(g => $"{g.Count()}x {g.Key}");
+Check("ladder faces", ladders.Count > 0, string.Join(", ", byTex));
+
 var wads = bsp.WadPaths();
 Check("wad list", wads.Count > 0 && wads.Any(w => w.EndsWith("halflife.wad")), string.Join(", ", wads));
 
