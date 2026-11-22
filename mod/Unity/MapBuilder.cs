@@ -38,6 +38,14 @@ public static class MapBuilder
             mat.renderQueue = 2450;
             mat.EnableKeyword("_ALPHATEST_ON");
             log?.Invoke($"material props: hasCutoff {mat.HasProperty("_Cutoff")} hasBaseMap {mat.HasProperty("_BaseMap")} hasMainTex {mat.HasProperty("_MainTex")} queue {mat.renderQueue}");
+            foreach (var sh in new[] { "Universal Render Pipeline/Unlit", "Sprites/Default", "Universal Render Pipeline/Lit (PBR Workflow)", "SLZ/Falloff", "Unlit/Texture" })
+            {
+                var found = Shader.Find(sh);
+                if (found is null) { log?.Invoke($"probe {sh}: NOT FOUND"); continue; }
+                var probe = new Material(found);
+                log?.Invoke($"probe {sh}: Cutoff {probe.HasProperty("_Cutoff")} AlphaClip {probe.HasProperty("_AlphaClip")} Surface {probe.HasProperty("_Surface")} BlendMode {probe.HasProperty("_BlendMode")} EmissionMap {probe.HasProperty("_EmissionMap")} BaseColor {probe.HasProperty("_BaseColor")} Alpha {probe.HasProperty("_Alpha")}");
+                UnityEngine.Object.Destroy(probe);
+            }
             log?.Invoke($"alpha test: shader {mat.shader.name} keyword {mat.IsKeywordEnabled("_ALPHATEST_ON")} cutoff {mat.GetFloat("_Cutoff")}");
             mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
