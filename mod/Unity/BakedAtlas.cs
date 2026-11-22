@@ -56,7 +56,8 @@ public static class BakedAtlasBuilder
         for (var i = 0; i < meshes.Count; i++)
         {
             var mesh = meshes[i];
-            if (mesh.Special || mesh.LmSamples.Length == 0)
+            var sky = IsSkyTexture(mesh.Texture);
+            if ((mesh.Special || mesh.LmSamples.Length == 0) && !sky)
                 continue;
             if (!textures.TryGetValue(mesh.Texture, out var tex) || tex.Width == 0 || tex.Indices.Length == 0)
             {
@@ -140,13 +141,16 @@ public static class BakedAtlasBuilder
         return p;
     }
 
+    static bool IsSkyTexture(string name) =>
+        name != null && name.Equals("sky", System.StringComparison.OrdinalIgnoreCase);
+
     static void BakeInto(Page page, FaceMesh mesh, Miptex tex, int rx, int ry, int px, int py, int w, int h)
     {
         if (tex.Width <= 0 || tex.Height <= 0)
             return;
         var baseRgb = tex.ToRgb24();
         var name0 = tex.Name.Length > 0 ? tex.Name[0] : '\0';
-        var fullbright = name0 == '~' || (name0 == 's' && tex.Name.Equals("sky", System.StringComparison.OrdinalIgnoreCase));
+        var fullbright = name0 == '~' || IsSkyTexture(tex.Name);
         var lmGain = new float[256];
         for (var i = 0; i < 256; i++)
             lmGain[i] = fullbright ? Gain : MathF.Pow(i / 255f, 1f / Math.Max(Gamma, 0.01f)) * Gain;
@@ -174,9 +178,12 @@ public static class BakedAtlasBuilder
                 var luxS = Math.Clamp((int)MathF.Floor(s / 16f) - los, 0, lw - 1);
                 var li = (luxT * lw + luxS) * 3;
                 var dst = ((py + yy) * page.Size + (px + xx)) * 4;
-                page.Pixels[dst] = Clamp255(baseRgb[bi] * lmGain[lm[li]]);
-                page.Pixels[dst + 1] = Clamp255(baseRgb[bi + 1] * lmGain[lm[li + 1]]);
-                page.Pixels[dst + 2] = Clamp255(baseRgb[bi + 2] * lmGain[lm[li + 2]]);
+                var g0 = fullbright || lm.Length == 0 ? Gain : lmGain[lm[li]];
+                var g1 = fullbright || lm.Length == 0 ? Gain : lmGain[lm[li + 1]];
+                var g2 = fullbright || lm.Length == 0 ? Gain : lmGain[lm[li + 2]];
+                page.Pixels[dst] = Clamp255(baseRgb[bi] * g0);
+                page.Pixels[dst + 1] = Clamp255(baseRgb[bi + 1] * g1);
+                page.Pixels[dst + 2] = Clamp255(baseRgb[bi + 2] * g2);
                 page.Pixels[dst + 3] = alpha;
             }
         }
