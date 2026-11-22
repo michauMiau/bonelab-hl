@@ -31,15 +31,6 @@ public static class MapBuilder
             var tex = CreateTexture(page);
             foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
                 mat.SetTexture(prop, tex);
-            if (mat.HasProperty("_EmissionMap"))
-            {
-                mat.SetTexture("_EmissionMap", tex);
-                mat.SetColor("_EmissionColor", Color.white);
-                mat.SetColor("_BaseColor", Color.black);
-                mat.SetFloat("_Smoothness", 0f);
-                mat.SetFloat("_Metallic", 0f);
-                mat.EnableKeyword("_EMISSION");
-            }
             mat.SetFloat("_Cull", 0f);
             mat.SetFloat("_ZWrite", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
@@ -101,7 +92,7 @@ public static class MapBuilder
         foreach (var s in all)
             names.Add(s.name);
         _shaderLog?.Invoke("shader names: " + string.Join(", ", names));
-        var pick = urpLit ?? urpUnlit ?? litmas ?? fallback ?? Shader.Find("Unlit/Texture");
+        var pick = urpUnlit ?? urpLit ?? litmas ?? fallback ?? Shader.Find("Unlit/Texture");
         if (pick is not null)
             return pick;
         foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())

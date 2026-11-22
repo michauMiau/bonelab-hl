@@ -75,6 +75,7 @@ public sealed class HlMonsterBrain
     public float AttackRange = 0.9f;
     public float AttackDamage = 8f;
     public float AttackDelay = 0.45f;
+    public bool CanAttack = true;
     public float MoveSpeed = 1.1f;
     public float TurnSpeed = 220f;
 
@@ -112,6 +113,8 @@ public sealed class HlMonsterBrain
             AttackDamage = 6f;
             MoveSpeed = 1.8f;
         }
+        else if (kind == HlMonsterKind.Scientist)
+            CanAttack = false;
     }
 
     public static HlMonsterKind KindFor(string classname, string model)
@@ -433,7 +436,7 @@ public sealed class HlMonsterBrain
                 }
                 else if (Kind == HlMonsterKind.Scientist)
                     MoveBackward(dt);
-                if (AttackCooldown <= 0f && dist <= AttackRange && Mathf.Abs(AngleDelta(yaw)) < 35f)
+                if (CanAttack && AttackCooldown <= 0f && dist <= AttackRange && Mathf.Abs(AngleDelta(yaw)) < 35f)
                     StartAttack(log);
                 break;
             case HlState.Dead:
