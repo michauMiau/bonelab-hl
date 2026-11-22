@@ -47,10 +47,23 @@ public static class MeshBuilder
     public static List<FaceMesh> BuildAll(BspFile bsp)
     {
         var all = new List<FaceMesh>();
+        LadderFaces.Clear();
         for (var mi = 0; mi < bsp.Models.Count; mi++)
             all.AddRange(BuildModel(bsp, mi));
         Reconcile(bsp, all);
         return all;
+    }
+
+    public static readonly List<FaceMesh> LadderFaces = new();
+
+    public static bool IsLadder(FaceMesh m)
+    {
+        var n = m.Texture;
+        if (string.IsNullOrEmpty(n) || n[0] != '{')
+            return false;
+        if (n.IndexOf("ladder", StringComparison.OrdinalIgnoreCase) < 0)
+            return false;
+        return Math.Abs(Unity.MapBuilder.ToUnityDir(m.PlaneNormal).y) < 0.2f;
     }
 
     public static bool ShowTriggers;
@@ -156,6 +169,8 @@ public static class MeshBuilder
             if (lmW > 0)
                 ApplyLightmap(mesh, lighting, lmW, lmH, lmOriginS, lmOriginT);
             outMeshes.Add(mesh);
+            if (IsLadder(mesh))
+                LadderFaces.Add(mesh);
         }
         return outMeshes;
     }

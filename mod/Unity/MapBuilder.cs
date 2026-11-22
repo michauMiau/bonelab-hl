@@ -63,7 +63,53 @@ public static class MapBuilder
                     DumpPage(page, 0);
             }
         }
+        BuildLadders(root, log);
         return root;
+    }
+
+    static Il2CppSLZ.Marrow.HandPose FindHandPose()
+    {
+        foreach (var p in UnityEngine.Resources.FindObjectsOfTypeAll<Il2CppSLZ.Marrow.HandPose>())
+            return p;
+        return null;
+    }
+
+    static void BuildLadders(GameObject root, Action<string> log)
+    {
+        var faces = Bsp.MeshBuilder.LadderFaces;
+        if (faces.Count == 0)
+            return;
+        var pose = FindHandPose();
+        var made = 0;
+        foreach (var f in faces)
+        {
+            if (f.Positions.Length < 3)
+                continue;
+            var go = new GameObject("HL1Ladder" + made);
+            go.transform.SetParent(root.transform, false);
+            var centroid = Vector3.zero;
+            foreach (var p in f.Positions) centroid += ToUnityPoint(p);
+            centroid /= f.Positions.Length;
+            go.transform.position = centroid;
+            var normal = ToUnityDir(f.PlaneNormal);
+            go.transform.rotation = Quaternion.LookRotation(normal, Vector3.up);
+            var host = go.AddComponent<Il2CppSLZ.Marrow.InteractableHost>();
+            host.IsStatic = true;
+            var ctl = go.AddComponent<Il2CppSLZ.Marrow.LadderVirtualController>();
+            ctl.host = host;
+            ctl.direction = Vector3.up;
+            ctl.normal = normal;
+            ctl.sideMemberOffset = f.TexWidth * UnitScale * 0.5f;
+            ctl.sideMemberHeight = f.TexHeight * UnitScale;
+            ctl.rungWidth = f.TexWidth * UnitScale;
+            ctl.rungRadius = 0.02f;
+            ctl.rungOffset = 32f * UnitScale;
+            ctl.rungCount = Math.Max(1, (int)MathF.Round(ctl.sideMemberHeight / Math.Max(ctl.rungOffset, 0.01f)));
+            if (pose is not null) ctl.handPose = pose;
+            ctl.GenerateGrips();
+            made++;
+        }
+        log?.Invoke($"ladders: {made}/{faces.Count} faces got a LadderVirtualController");
     }
 
     static System.Action<string> _shaderLog;
