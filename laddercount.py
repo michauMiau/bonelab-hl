@@ -40,8 +40,8 @@ counts = defaultdict(int)
 ladder = defaultdict(int)
 for o in range(0, len(faces) - 19, 20):
     ne, = struct.unpack_from('<h', faces, o + 2)
-    ti_, = struct.unpack_from('<h', faces, o + 8)
-    pn, = struct.unpack_from('<h', faces, o + 10)
+    pn, = struct.unpack_from('<h', faces, o)
+    ti_, = struct.unpack_from('<h', faces, o + 10)
     if not (0 <= ti_ < len(texinfo)):
         continue
     mt = texinfo[ti_][1]
@@ -51,7 +51,7 @@ for o in range(0, len(faces) - 19, 20):
     counts[n] += 1
     if n.startswith('{') and 'ladder' in n.lower() and 0 <= pn < len(pl):
         nx, ny, nz = pl[pn][0]
-        if abs(ny) < 0.2:
+        if abs(nz) < 0.2:
             ladder[n] += 1
 print('ladder faces (near-vertical, {*ladder*):', dict(ladder))
 print('top textures:', sorted(counts.items(), key=lambda kv: -kv[1])[:8])

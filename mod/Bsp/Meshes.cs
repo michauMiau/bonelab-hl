@@ -63,7 +63,7 @@ public static class MeshBuilder
             return false;
         if (n.IndexOf("ladder", StringComparison.OrdinalIgnoreCase) < 0)
             return false;
-        return Math.Abs(Unity.MapBuilder.ToUnityDir(m.PlaneNormal).y) < 0.2f;
+        return Math.Abs(m.PlaneNormal.Z) < 0.2f;
     }
 
     public static bool ShowTriggers;
