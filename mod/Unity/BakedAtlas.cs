@@ -68,8 +68,8 @@ public static class BakedAtlasBuilder
             var y = (int)MathF.Floor(Min(mesh.T));
             var texW = textures[mesh.Texture].Width;
             var texH = textures[mesh.Texture].Height;
-            var w = Math.Min((int)MathF.Ceiling(Max(mesh.S)) - x, texW);
-            var h = Math.Min((int)MathF.Ceiling(Max(mesh.T)) - y, texH);
+            var w = Math.Min((int)MathF.Floor(Max(mesh.S)) - x + 1, texW);
+            var h = Math.Min((int)MathF.Floor(Max(mesh.T)) - y + 1, texH);
             if (w <= 0 || h <= 0)
                 continue;
             rects.Add((i, x, y, w, h));
@@ -103,10 +103,10 @@ public static class BakedAtlasBuilder
                 rowH = 0;
             }
             var mesh = meshes[meshIndex];
-            BakeInto(page, mesh, textures[mesh.Texture], rx - 1, ry - 1, x0, y0, w, h);
-            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx - 1, TexY = ry - 1 });
+            BakeInto(page, mesh, textures[mesh.Texture], rx, ry, x0, y0, w, h);
+            page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx, TexY = ry });
             if (BakedAtlas.DebugRects)
-                BakedAtlas.Log?.Invoke($"atlas rect: {mesh.Texture} x={x0} y={y0} w={w} h={h} texX={rx - 1} texY={ry - 1} src={textures[mesh.Texture].Width}x{textures[mesh.Texture].Height}");
+                BakedAtlas.Log?.Invoke($"atlas rect: {mesh.Texture} x={x0} y={y0} w={w} h={h} texX={rx} texY={ry} src={textures[mesh.Texture].Width}x{textures[mesh.Texture].Height}");
             if (BakedAtlas.DebugRects)
             {
                 var z = 0;

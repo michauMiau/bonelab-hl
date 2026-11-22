@@ -59,6 +59,7 @@ public static class MapBuilder
             {
                 LogPageStats(page, log);
                 log?.Invoke($"shader {shader?.name ?? "NULL"}, uv {UvRange(mesh)}, mainTex set: {mat.mainTexture != null}");
+                log?.Invoke($"cutout quads: {HolesQuads} (real holes for cutout textures)");
                 if (DumpAtlas)
                     DumpPage(page, 0);
             }
@@ -66,6 +67,60 @@ public static class MapBuilder
         BuildLadders(root, log);
         return root;
     }
+
+    /// <summary>
+    /// A { texture is a cutout: the transparent texels must be real holes, because
+    /// the shader's alpha test does not clip in game. Emit one quad per opaque
+    /// horizontal run, positioned by the face's own texture axes.
+    /// </summary>
+    static void BuildHoles(Page page, PageRect r, FaceMesh m, bool flip, Vector3 normal,
+        Il2CppSystem.Collections.Generic.List<Vector3> verts,
+        Il2CppSystem.Collections.Generic.List<Vector2> uvs,
+        Il2CppSystem.Collections.Generic.List<Vector3> normals,
+        Il2CppSystem.Collections.Generic.List<int> tris)
+    {
+        var sl2 = m.SAxis[0] * m.SAxis[0] + m.SAxis[1] * m.SAxis[1] + m.SAxis[2] * m.SAxis[2];
+        var tl2 = m.TAxis[0] * m.TAxis[0] + m.TAxis[1] * m.TAxis[1] + m.TAxis[2] * m.TAxis[2];
+        if (sl2 < 1e-12f || tl2 < 1e-12f || m.Positions.Length == 0)
+            return;
+        var s0 = m.S[0];
+        var t0 = m.T[0];
+        Vector3 P(float s, float t)
+        {
+            var k = new Bsp.BspVector3(
+                m.Positions[0].X + m.SAxis[0] * (s - s0) / sl2 + m.TAxis[0] * (t - t0) / tl2,
+                m.Positions[0].Y + m.SAxis[1] * (s - s0) / sl2 + m.TAxis[1] * (t - t0) / tl2,
+                m.Positions[0].Z + m.SAxis[2] * (s - s0) / sl2 + m.TAxis[2] * (t - t0) / tl2);
+            return ToUnityPoint(k);
+        }
+        var quads = 0;
+        for (var yy = 0; yy < r.Height; yy++)
+        {
+            var xx = 0;
+            while (xx < r.Width)
+            {
+                if (page.Pixels[((r.Y + yy) * page.Size + (r.X + xx)) * 4 + 3] == 0) { xx++; continue; }
+                var x1 = xx;
+                while (x1 < r.Width && page.Pixels[((r.Y + yy) * page.Size + (r.X + x1)) * 4 + 3] != 0) x1++;
+                var sA = r.TexX + xx; var sB = r.TexX + x1;
+                var tA = r.TexY + yy; var tB = r.TexY + yy + 1;
+                var b = verts.Count;
+                verts.Add(P(sA, tA)); verts.Add(P(sB, tA)); verts.Add(P(sB, tB)); verts.Add(P(sA, tB));
+                var u0 = (float)(r.X + xx) / page.Size; var u1 = (float)(r.X + x1) / page.Size;
+                var v0 = (float)(r.Y + yy) / page.Size; var v1 = (float)(r.Y + yy + 1) / page.Size;
+                uvs.Add(new Vector2(u0, v0)); uvs.Add(new Vector2(u1, v0));
+                uvs.Add(new Vector2(u1, v1)); uvs.Add(new Vector2(u0, v1));
+                for (var i = 0; i < 4; i++) normals.Add(normal);
+                if (flip) { tris.Add(b); tris.Add(b + 2); tris.Add(b + 1); tris.Add(b); tris.Add(b + 3); tris.Add(b + 2); }
+                else { tris.Add(b); tris.Add(b + 1); tris.Add(b + 2); tris.Add(b); tris.Add(b + 2); tris.Add(b + 3); }
+                quads++;
+                xx = x1;
+            }
+        }
+        HolesQuads += quads;
+    }
+
+    public static int HolesQuads;
 
     static Il2CppSLZ.Marrow.HandPose FindHandPose()
     {
@@ -300,12 +355,19 @@ public static class MapBuilder
             var baseIndex = verts.Count;
             var normal = ToUnityDir(m.PlaneNormal);
             var flip = FlipWinding ^ NeedsFlip(m);
+            if (name0 == '{')
+            {
+                BuildHoles(page, r, m, flip, normal, verts, uvs, normals, tris);
+                continue;
+            }
             for (var i = 0; i < n; i++)
             {
                 verts.Add(ToUnityPoint(m.Positions[i]));
                 var flipU = FlipU ^ FaceMirrors(m);
-                var su = wrapS ? Mod(m.S[i] - r.TexX, m.TexWidth) : m.S[i] - r.TexX;
-                var sv = wrapT ? Mod(m.T[i] - r.TexY, m.TexHeight) : m.T[i] - r.TexY;
+                var s0 = (int)MathF.Floor(m.S[i]);
+                var t0 = (int)MathF.Floor(m.T[i]);
+                var su = wrapS ? Mod(s0 - r.TexX, m.TexWidth) : s0 - r.TexX;
+                var sv = wrapT ? Mod(t0 - r.TexY, m.TexHeight) : t0 - r.TexY;
                 var u = flipU ? (r.X + r.Width - su) / page.Size : (r.X + su) / page.Size;
                 var v = FlipV ? (r.Y + r.Height - sv) / page.Size : (r.Y + sv) / page.Size;
                 uvs.Add(new UnityEngine.Vector2(u, v));
