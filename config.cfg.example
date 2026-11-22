@@ -36,6 +36,10 @@ no_cull = false           # leave the mesh double sided
 # gradient = a plain SLZ/SkyGradient sky.
 skybox = off
 
+# Climbing. controller = a LadderVirtualController per ladder face (Bonelab's own
+# ladder). off = leave the faces as plain geometry.
+ladder = controller
+
 # Debug
 debug_camera = false
 debug_atlas = false       # paint orientation markers into the atlas

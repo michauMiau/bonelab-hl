@@ -79,35 +79,54 @@ public static class MapBuilder
         var faces = Bsp.MeshBuilder.LadderFaces;
         if (faces.Count == 0)
             return;
+        if (LadderMode == "off")
+        {
+            log?.Invoke($"ladders: {faces.Count} faces detected, ladder = off, nothing spawned");
+            return;
+        }
+        if (LadderMode != "controller")
+        {
+            log?.Invoke($"ladders: unknown ladder mode '{LadderMode}', nothing spawned");
+            return;
+        }
         var pose = FindHandPose();
+        if (pose is null)
+            log?.Invoke("ladders: no HandPose found, the controller will be configured without one");
         var made = 0;
         foreach (var f in faces)
         {
             if (f.Positions.Length < 3)
                 continue;
-            var go = new GameObject("HL1Ladder" + made);
-            go.transform.SetParent(root.transform, false);
-            var centroid = Vector3.zero;
-            foreach (var p in f.Positions) centroid += ToUnityPoint(p);
-            centroid /= f.Positions.Length;
-            go.transform.position = centroid;
-            var normal = ToUnityDir(f.PlaneNormal);
-            go.transform.rotation = Quaternion.LookRotation(normal, Vector3.up);
-            var host = go.AddComponent<Il2CppSLZ.Marrow.InteractableHost>();
-            host.IsStatic = true;
-            var ctl = go.AddComponent<Il2CppSLZ.Marrow.LadderVirtualController>();
-            ctl.host = host;
-            ctl.direction = Vector3.up;
-            ctl.normal = normal;
-            ctl.sideMemberOffset = f.TexWidth * UnitScale * 0.5f;
-            ctl.sideMemberHeight = f.TexHeight * UnitScale;
-            ctl.rungWidth = f.TexWidth * UnitScale;
-            ctl.rungRadius = 0.02f;
-            ctl.rungOffset = 32f * UnitScale;
-            ctl.rungCount = Math.Max(1, (int)MathF.Round(ctl.sideMemberHeight / Math.Max(ctl.rungOffset, 0.01f)));
-            if (pose is not null) ctl.handPose = pose;
-            ctl.GenerateGrips();
-            made++;
+            try
+            {
+                    var go = new GameObject("HL1Ladder" + made);
+                    go.transform.SetParent(root.transform, false);
+                    var centroid = Vector3.zero;
+                    foreach (var p in f.Positions) centroid += ToUnityPoint(p);
+                    centroid /= f.Positions.Length;
+                    go.transform.position = centroid;
+                    var normal = ToUnityDir(f.PlaneNormal);
+                    go.transform.rotation = Quaternion.LookRotation(normal, Vector3.up);
+                    var host = go.AddComponent<Il2CppSLZ.Marrow.InteractableHost>();
+                    host.IsStatic = true;
+                    var ctl = go.AddComponent<Il2CppSLZ.Marrow.LadderVirtualController>();
+                    ctl.host = host;
+                    ctl.direction = Vector3.up;
+                    ctl.normal = normal;
+                    ctl.sideMemberOffset = f.TexWidth * UnitScale * 0.5f;
+                    ctl.sideMemberHeight = f.TexHeight * UnitScale;
+                    ctl.rungWidth = f.TexWidth * UnitScale;
+                    ctl.rungRadius = 0.02f;
+                    ctl.rungOffset = 32f * UnitScale;
+                    ctl.rungCount = Math.Max(1, (int)MathF.Round(ctl.sideMemberHeight / Math.Max(ctl.rungOffset, 0.01f)));
+                    ctl.handPose = pose;
+                    ctl.GenerateGrips();
+                    made++;
+            }
+            catch (System.Exception e)
+            {
+                log?.Invoke($"ladders: face {made} failed: {e.Message}");
+            }
         }
         log?.Invoke($"ladders: {made}/{faces.Count} faces got a LadderVirtualController");
     }
@@ -180,6 +199,7 @@ public static class MapBuilder
     public static bool FlipWinding;
     public static bool FlipU = false;
     public static float AlphaCutoff = 0.5f;
+    public static string LadderMode = "controller";
     public static bool LogTextureAlpha = true;
     public static System.Action<string> AlphaLog;
     public static string DumpDir = "";

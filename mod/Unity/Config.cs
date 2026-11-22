@@ -36,6 +36,7 @@ public sealed class Config
     public bool DebugRects = false;
     public float AlphaCutoff = 0.5f;
     public string Skybox = "off";
+    public string Ladder = "controller";
     public float Gain = 1f;
     public float Gamma = 1f;
 
@@ -68,6 +69,7 @@ public sealed class Config
                     break;
                 case "alpha_cutoff": cfg.AlphaCutoff = float.Parse(val, System.Globalization.CultureInfo.InvariantCulture); break;
                 case "skybox": cfg.Skybox = val.Trim().ToLowerInvariant(); break;
+                case "ladder": cfg.Ladder = val.Trim().ToLowerInvariant(); break;
                 case "debug_rects": cfg.DebugRects = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "debug_textures": cfg.DebugTextures = val; break;
                 case "dump_atlas": cfg.DumpAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;

@@ -98,6 +98,7 @@ public class Entry : MelonMod
         MapBuilder.UnitScale = _config.Scale;
         MapBuilder.DumpAtlas = _config.DumpAtlas;
         MapBuilder.AlphaCutoff = _config.AlphaCutoff;
+        MapBuilder.LadderMode = _config.Ladder;
         MapBuilder.AlphaLog = LoggerInstance.Msg;
         Unity.BakedAtlas.DebugTextures = _config.DebugTextures;
         Unity.BakedAtlas.DebugRects = _config.DebugRects;
