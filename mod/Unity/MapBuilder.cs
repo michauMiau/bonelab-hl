@@ -24,7 +24,6 @@ public static class MapBuilder
             var go = new GameObject("Atlas" + page.Size);
             go.transform.SetParent(root.transform, false);
             var mesh = BuildMesh(page, meshes, false);
-            var cut = BuildMesh(page, meshes, true);
             var mf = go.AddComponent<MeshFilter>();
             mf.sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
@@ -51,25 +50,6 @@ public static class MapBuilder
             }
             log?.Invoke($"alpha test: shader {mat.shader.name} keyword {mat.IsKeywordEnabled("_ALPHATEST_ON")} cutoff {mat.GetFloat("_Cutoff")}");
             mr.sharedMaterial = mat;
-            if (cut.triangles.Length > 0 && mat.HasProperty("_Surface"))
-            {
-                var cgo = new GameObject("AtlasCutout" + page.Size);
-                cgo.transform.SetParent(root.transform, false);
-                var cmf = cgo.AddComponent<MeshFilter>();
-                cmf.sharedMesh = cut;
-                var cmr = cgo.AddComponent<MeshRenderer>();
-                var cmat = new Material(shader) { name = "HL1AtlasCutout" + page.Size };
-                cmat.SetTexture("_MainTex", tex);
-                cmat.SetTexture("_BaseMap", tex);
-                cmat.SetFloat("_Cull", 0f);
-                cmat.SetFloat("_ZWrite", 0f);
-                cmat.SetFloat("_Surface", 1f);
-                cmat.SetFloat("_AlphaClip", 0f);
-                cmat.EnableKeyword("_ALPHATEST_ON");
-                cmat.renderQueue = 3000;
-                cmr.sharedMaterial = cmat;
-                log?.Invoke($"cutout: {cut.triangles.Length / 3} triangles on a transparent material (_Surface 1)");
-            }
             var col = go.AddComponent<MeshCollider>();
             if (ApplySurfaces)
             if (ApplySurfaces && page.Rects.Count > 0)
@@ -309,6 +289,14 @@ public static class MapBuilder
             if (n < 3) continue;
             var name0 = m.Texture.Length > 0 ? m.Texture[0] : '\0';
             if ((name0 == '{') != cutout) continue;
+            float sLo = float.MaxValue, sHi = float.MinValue, tLo = float.MaxValue, tHi = float.MinValue;
+            for (var i = 0; i < n; i++)
+            {
+                sLo = Math.Min(sLo, m.S[i]); sHi = Math.Max(sHi, m.S[i]);
+                tLo = Math.Min(tLo, m.T[i]); tHi = Math.Max(tHi, m.T[i]);
+            }
+            var wrapS = (sHi - sLo) > m.TexWidth;
+            var wrapT = (tHi - tLo) > m.TexHeight;
             var baseIndex = verts.Count;
             var normal = ToUnityDir(m.PlaneNormal);
             var flip = FlipWinding ^ NeedsFlip(m);
@@ -316,8 +304,8 @@ public static class MapBuilder
             {
                 verts.Add(ToUnityPoint(m.Positions[i]));
                 var flipU = FlipU ^ FaceMirrors(m);
-                var su = Mod(m.S[i] - r.TexX, m.TexWidth);
-                var sv = Mod(m.T[i] - r.TexY, m.TexHeight);
+                var su = wrapS ? Mod(m.S[i] - r.TexX, m.TexWidth) : m.S[i] - r.TexX;
+                var sv = wrapT ? Mod(m.T[i] - r.TexY, m.TexHeight) : m.T[i] - r.TexY;
                 var u = flipU ? (r.X + r.Width - su) / page.Size : (r.X + su) / page.Size;
                 var v = FlipV ? (r.Y + r.Height - sv) / page.Size : (r.Y + sv) / page.Size;
                 uvs.Add(new UnityEngine.Vector2(u, v));
