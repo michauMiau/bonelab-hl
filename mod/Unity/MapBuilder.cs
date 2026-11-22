@@ -31,11 +31,22 @@ public static class MapBuilder
             var tex = CreateTexture(page);
             foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
                 mat.SetTexture(prop, tex);
+            if (mat.HasProperty("_EmissionMap"))
+            {
+                mat.SetTexture("_EmissionMap", tex);
+                mat.SetColor("_EmissionColor", Color.white);
+                mat.SetColor("_BaseColor", Color.black);
+                mat.SetFloat("_Smoothness", 0f);
+                mat.SetFloat("_Metallic", 0f);
+                mat.EnableKeyword("_EMISSION");
+            }
             mat.SetFloat("_Cull", 0f);
             mat.SetFloat("_ZWrite", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
             mat.SetFloat("_Cutoff", AlphaCutoff);
             mat.renderQueue = 2450;
+            if (mat.HasProperty("_AlphaClip"))
+                mat.SetFloat("_AlphaClip", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
             log?.Invoke($"material props: hasCutoff {mat.HasProperty("_Cutoff")} hasBaseMap {mat.HasProperty("_BaseMap")} hasMainTex {mat.HasProperty("_MainTex")} queue {mat.renderQueue}");
             foreach (var sh in new[] { "Universal Render Pipeline/Unlit", "Sprites/Default", "Universal Render Pipeline/Lit (PBR Workflow)", "SLZ/Falloff", "Unlit/Texture" })
@@ -77,11 +88,12 @@ public static class MapBuilder
     {
         var all = UnityEngine.Resources.FindObjectsOfTypeAll<Shader>();
         _shaderLog?.Invoke($"shaders loaded: {all.Length}");
-        Shader urpUnlit = null, litmas = null, fallback = null;
+        Shader urpLit = null, urpUnlit = null, litmas = null, fallback = null;
         foreach (var s in all)
         {
             var n = s.name;
-            if (n == "Universal Render Pipeline/Unlit") urpUnlit ??= s;
+            if (n == "Universal Render Pipeline/Lit (PBR Workflow)") urpLit ??= s;
+            else if (n == "Universal Render Pipeline/Unlit") urpUnlit ??= s;
             else if (n == "SLZ/LitMAS/LitMAS Standard") litmas ??= s;
             else if (fallback is null && n == "Unlit/Texture") fallback = s;
         }
@@ -89,7 +101,7 @@ public static class MapBuilder
         foreach (var s in all)
             names.Add(s.name);
         _shaderLog?.Invoke("shader names: " + string.Join(", ", names));
-        var pick = urpUnlit ?? litmas ?? fallback ?? Shader.Find("Unlit/Texture");
+        var pick = urpLit ?? urpUnlit ?? litmas ?? fallback ?? Shader.Find("Unlit/Texture");
         if (pick is not null)
             return pick;
         foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())
