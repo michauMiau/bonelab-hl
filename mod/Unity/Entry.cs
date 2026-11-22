@@ -707,8 +707,7 @@ public class Entry : MelonMod
                 var sh = FindLoadedShader("SLZ/Skybox/SLZ Cubemap") ?? FindLoadedShader("Skybox/Cubemap");
                 if (sh is null) { log("skybox: no cubemap shader"); return; }
                 var mat = new Material(sh);
-                foreach (var t in new[] { "_Cubemap", "_Tex", "_MainTex" })
-                    if (mat.HasProperty(t)) mat.SetTexture(t, cube);
+                if (mat.HasProperty("_Cubemap")) mat.SetTexture("_Cubemap", cube);
                 mat.SetColor("_Tint", Color.white);
                 mat.SetFloat("_Exposure", 1f);
                 RenderSettings.skybox = mat;
