@@ -161,12 +161,13 @@ public static class BakedAtlasBuilder
         var lh = mesh.LmHeight;
         var los = mesh.LmOriginS;
         var lot = mesh.LmOriginT;
+        var hasLm = lm.Length > 0 && lw > 0 && lh > 0;
 
         for (var yy = 0; yy < h; yy++)
         {
             var t = ry + yy;
             var tix = ((t % th) + th) % th;
-            var luxT = Math.Clamp((int)MathF.Floor(t / 16f) - lot, 0, lh - 1);
+            var luxT = hasLm ? Math.Clamp((int)MathF.Floor(t / 16f) - lot, 0, lh - 1) : 0;
             for (var xx = 0; xx < w; xx++)
             {
                 var s = rx + xx;
@@ -175,12 +176,12 @@ public static class BakedAtlasBuilder
                 var tr = IsTransparent(tex, tix * tw + six);
                 if (tr) TransparentTexels++;
                 var alpha = tr ? (byte)0 : (byte)255;
-                var luxS = Math.Clamp((int)MathF.Floor(s / 16f) - los, 0, lw - 1);
+                var luxS = hasLm ? Math.Clamp((int)MathF.Floor(s / 16f) - los, 0, lw - 1) : 0;
                 var li = (luxT * lw + luxS) * 3;
                 var dst = ((py + yy) * page.Size + (px + xx)) * 4;
-                var g0 = fullbright || lm.Length == 0 ? Gain : lmGain[lm[li]];
-                var g1 = fullbright || lm.Length == 0 ? Gain : lmGain[lm[li + 1]];
-                var g2 = fullbright || lm.Length == 0 ? Gain : lmGain[lm[li + 2]];
+                var g0 = hasLm ? lmGain[lm[li]] : Gain;
+                var g1 = hasLm ? lmGain[lm[li + 1]] : Gain;
+                var g2 = hasLm ? lmGain[lm[li + 2]] : Gain;
                 page.Pixels[dst] = Clamp255(baseRgb[bi] * g0);
                 page.Pixels[dst + 1] = Clamp255(baseRgb[bi + 1] * g1);
                 page.Pixels[dst + 2] = Clamp255(baseRgb[bi + 2] * g2);
