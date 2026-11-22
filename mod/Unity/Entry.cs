@@ -692,14 +692,14 @@ public class Entry : MelonMod
                 var size = 64;
                 var rgb = sky.ToRgb24();
                 var cube = new Cubemap(size, TextureFormat.RGBA32, false);
-                var px = new Color32[size * size];
+                var px = new Color[size * size];
                 for (var f = 0; f < 6; f++)
                 {
                     for (var y = 0; y < size; y++)
                         for (var x = 0; x < size; x++)
                         {
                             var i = ((y % sky.Height) * sky.Width + (x % sky.Width)) * 3;
-                            px[y * size + x] = new Color32(rgb[i], rgb[i + 1], rgb[i + 2], 255);
+                            px[y * size + x] = new Color(rgb[i] / 255f, rgb[i + 1] / 255f, rgb[i + 2] / 255f, 1f);
                         }
                     cube.SetPixels(px, (CubemapFace)f);
                 }
