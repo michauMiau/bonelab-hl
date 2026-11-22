@@ -24,14 +24,23 @@ flip_winding = false
 
 # Lighting and geometry
 gamma = 2.2
+gain = 1.0               # extra multiplier on the baked lightmap
+alpha_cutoff = 0.5       # alpha test threshold for { transparent textures
 surfaces = false
 offset_y = 0              # lift the map, metres
 layer = -1                # Unity layer for the map, -1 = leave alone
 no_cull = false           # leave the mesh double sided
 
+# Sky. off = keep whatever the scene has (HL1 sky is brush geometry, so the
+# map's own sky faces are usually what you want). hl1 = tiled SKY cubemap.
+# gradient = a plain SLZ/SkyGradient sky.
+skybox = off
+
 # Debug
 debug_camera = false
 debug_atlas = false       # paint orientation markers into the atlas
+debug_rects = false       # log every atlas rect (with its alpha0 count)
+debug_textures =          # comma separated texture names to dump
 dump_atlas = false        # write the atlas pages to disk
 verbose_rig = false
 page_size = 1024          # atlas page edge, 128..4096
