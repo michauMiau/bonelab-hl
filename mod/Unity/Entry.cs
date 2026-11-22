@@ -704,7 +704,7 @@ public class Entry : MelonMod
                     cube.SetPixels(px, (CubemapFace)f);
                 }
                 cube.Apply();
-                var sh = Shader.Find("SLZ/Skybox/SLZ Cubemap") ?? Shader.Find("Skybox/Cubemap");
+                var sh = FindLoadedShader("SLZ/Skybox/SLZ Cubemap") ?? FindLoadedShader("Skybox/Cubemap");
                 if (sh is null) { log("skybox: no cubemap shader"); return; }
                 var mat = new Material(sh);
                 foreach (var t in new[] { "_Cubemap", "_Tex", "_MainTex" })
@@ -716,13 +716,20 @@ public class Entry : MelonMod
             }
             else
             {
-                var sh = Shader.Find("SLZ/SkyGradient") ?? Shader.Find("Skybox/Gradient");
+                var sh = FindLoadedShader("SLZ/SkyGradient") ?? FindLoadedShader("Skybox/Gradient");
                 if (sh is null) { log("skybox: no gradient shader"); return; }
                 RenderSettings.skybox = new Material(sh);
                 log($"skybox: gradient, shader {sh.name}");
             }
         }
         catch (System.Exception e) { log("skybox failed: " + e.Message); }
+    }
+
+    static Shader FindLoadedShader(string name)
+    {
+        foreach (var s in UnityEngine.Resources.FindObjectsOfTypeAll<Shader>())
+            if (s.name == name) return s;
+        return null;
     }
 
     static Color32[] ToColors(byte[] px)
