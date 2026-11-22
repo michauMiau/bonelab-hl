@@ -673,6 +673,58 @@ public class Entry : MelonMod
         LoggerInstance.Msg($"hide_hub: {audio} looping sources muted");
     }
 
+    void ApplySkybox(BspFile bsp, System.Action<string> log)
+    {
+        var mode = _config.Skybox;
+        if (string.IsNullOrEmpty(mode) || mode == "off")
+            return;
+        try
+        {
+            if (mode == "hl1")
+            {
+                Miptex sky = null;
+                foreach (var m in bsp.Miptexes)
+                {
+                    var r = bsp.Resolve(m);
+                    if (r is not null && r.Name.Equals("sky", System.StringComparison.OrdinalIgnoreCase)) { sky = r; break; }
+                }
+                if (sky is null) { log("skybox: the map declares no SKY texture"); return; }
+                var size = 64;
+                var rgb = sky.ToRgb24();
+                var cube = new Cubemap(size, TextureFormat.RGBA32, false);
+                var px = new Color32[size * size];
+                for (var f = 0; f < 6; f++)
+                {
+                    for (var y = 0; y < size; y++)
+                        for (var x = 0; x < size; x++)
+                        {
+                            var i = ((y % sky.Height) * sky.Width + (x % sky.Width)) * 3;
+                            px[y * size + x] = new Color32(rgb[i], rgb[i + 1], rgb[i + 2], 255);
+                        }
+                    cube.SetPixels(px, (CubemapFace)f);
+                }
+                cube.Apply();
+                var sh = Shader.Find("SLZ/Skybox/SLZ Cubemap") ?? Shader.Find("Skybox/Cubemap");
+                if (sh is null) { log("skybox: no cubemap shader"); return; }
+                var mat = new Material(sh);
+                foreach (var t in new[] { "_Cubemap", "_Tex", "_MainTex" })
+                    if (mat.HasProperty(t)) mat.SetTexture(t, cube);
+                mat.SetColor("_Tint", Color.white);
+                mat.SetFloat("_Exposure", 1f);
+                RenderSettings.skybox = mat;
+                log($"skybox: HL1 SKY {sky.Width}x{sky.Height} tiled onto a {size}px cubemap, shader {sh.name}");
+            }
+            else
+            {
+                var sh = Shader.Find("SLZ/SkyGradient") ?? Shader.Find("Skybox/Gradient");
+                if (sh is null) { log("skybox: no gradient shader"); return; }
+                RenderSettings.skybox = new Material(sh);
+                log($"skybox: gradient, shader {sh.name}");
+            }
+        }
+        catch (System.Exception e) { log("skybox failed: " + e.Message); }
+    }
+
     static Color32[] ToColors(byte[] px)
     {
         var c = new Color32[px.Length / 4];
@@ -786,6 +838,7 @@ public class Entry : MelonMod
         var statics = meshes.Where(m => !moving.Contains(m.ModelIndex)).ToList();
         var atlas = Unity.BakedAtlasBuilder.Build(bsp, statics, _config.PageSize);
         _map = Unity.MapBuilder.Build(bsp, statics, atlas, null, LoggerInstance.Msg);
+        ApplySkybox(bsp, LoggerInstance.Msg);
         _mapScene = _map.scene.name;
         AttachToContentScene();
         _moving = MovingEntityBuilder.Build(bsp, meshes, moving, _map.transform, LoggerInstance.Msg);

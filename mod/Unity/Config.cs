@@ -35,6 +35,7 @@ public sealed class Config
     public string DebugTextures = "";
     public bool DebugRects = false;
     public float AlphaCutoff = 0.5f;
+    public string Skybox = "off";
     public float Gain = 1f;
     public float Gamma = 1f;
 
@@ -66,6 +67,7 @@ public sealed class Config
                 case "gain": if (float.TryParse(val, out var g) && g > 0f && g <= 8f) cfg.Gain = g;
                     break;
                 case "alpha_cutoff": cfg.AlphaCutoff = float.Parse(val, System.Globalization.CultureInfo.InvariantCulture); break;
+                case "skybox": cfg.Skybox = val.Trim().ToLowerInvariant(); break;
                 case "debug_rects": cfg.DebugRects = val == "1" || val.ToLowerInvariant() == "true"; break;
                 case "debug_textures": cfg.DebugTextures = val; break;
                 case "dump_atlas": cfg.DumpAtlas = val == "1" || val.ToLowerInvariant() == "true"; break;
