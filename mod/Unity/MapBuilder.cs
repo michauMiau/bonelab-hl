@@ -294,8 +294,8 @@ public static class MapBuilder
             {
                 verts.Add(ToUnityPoint(m.Positions[i]));
                 var flipU = FlipU ^ FaceMirrors(m);
-                var su = Mod(m.S[i] - r.TexX, r.Width);
-                var sv = Mod(m.T[i] - r.TexY, r.Height);
+                var su = Mod(m.S[i] - r.TexX, m.TexWidth);
+                var sv = Mod(m.T[i] - r.TexY, m.TexHeight);
                 var u = flipU ? (r.X + r.Width - su) / page.Size : (r.X + su) / page.Size;
                 var v = FlipV ? (r.Y + r.Height - sv) / page.Size : (r.Y + sv) / page.Size;
                 uvs.Add(new UnityEngine.Vector2(u, v));
