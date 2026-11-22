@@ -343,7 +343,6 @@ public static class MapBuilder
             var n = m.Positions.Length;
             if (n < 3) continue;
             var name0 = m.Texture.Length > 0 ? m.Texture[0] : '\0';
-            if ((name0 == '{') != cutout) continue;
             float sLo = float.MaxValue, sHi = float.MinValue, tLo = float.MaxValue, tHi = float.MinValue;
             for (var i = 0; i < n; i++)
             {
