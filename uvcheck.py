@@ -48,7 +48,7 @@ bad_wrap = 0
 checked = 0
 worst = []
 for o in range(0, len(faces) - 19, 20):
-    pn, side, first, ne, ti_, = struct.unpack_from('<hihhh', faces, o)
+    pn, side, first, ne, ti_ = struct.unpack_from('<hhihh', faces, o)
     if not (0 <= ti_ < len(texinfo)):
         continue
     vecs, mt, fl = texinfo[ti_]
@@ -78,8 +78,8 @@ for o in range(0, len(faces) - 19, 20):
     h = min(int(max(tt) // 1) - y + 1, th)
     if w <= 0 or h <= 0:
         continue
-    wrapS = (max(ss) - min(ss)) > tw
-    wrapT = (max(tt) - min(tt)) > th
+    wrapS = True
+    wrapT = True
     checked += 1
     for i in range(len(idx)):
         s0 = int(ss[i] // 1); t0 = int(tt[i] // 1)

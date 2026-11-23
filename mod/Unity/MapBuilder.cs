@@ -372,8 +372,8 @@ public static class MapBuilder
                 sLo = Math.Min(sLo, m.S[i]); sHi = Math.Max(sHi, m.S[i]);
                 tLo = Math.Min(tLo, m.T[i]); tHi = Math.Max(tHi, m.T[i]);
             }
-            var wrapS = (sHi - sLo) > m.TexWidth;
-            var wrapT = (tHi - tLo) > m.TexHeight;
+            var wrapS = true;
+            var wrapT = true;
             var baseIndex = verts.Count;
             var normal = ToUnityDir(m.PlaneNormal);
             var flip = FlipWinding ^ NeedsFlip(m);
