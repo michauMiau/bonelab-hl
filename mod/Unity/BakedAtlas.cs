@@ -106,7 +106,7 @@ public static class BakedAtlasBuilder
             BakeInto(page, mesh, textures[mesh.Texture], rx, ry, x0, y0, w, h);
             page.Rects.Add(new PageRect { MeshIndex = meshIndex, X = x0, Y = y0, Width = w, Height = h, TexX = rx, TexY = ry });
             if (BakedAtlas.DebugRects)
-                BakedAtlas.Log?.Invoke($"atlas rect: {mesh.Texture} x={x0} y={y0} w={w} h={h} texX={rx} texY={ry} src={textures[mesh.Texture].Width}x{textures[mesh.Texture].Height}");
+                BakedAtlas.Log?.Invoke($"atlas rect [page {pages.Count - 1}]: {mesh.Texture} x={x0} y={y0} w={w} h={h} texX={rx} texY={ry} src={textures[mesh.Texture].Width}x{textures[mesh.Texture].Height}");
             if (BakedAtlas.DebugRects)
             {
                 var z = 0;

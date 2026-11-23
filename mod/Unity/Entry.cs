@@ -126,6 +126,7 @@ public class Entry : MelonMod
         BakedAtlasBuilder.Gain = _config.Gain;
         BakedAtlasBuilder.Gamma = _config.Gamma;
         MapBuilder.DumpDir = Path.Combine(root, "atlas");
+        LoggerInstance.Msg($"cfg: dump_atlas {MapBuilder.DumpAtlas} debug_rects {_config.DebugRects} skybox {_config.Skybox} ladder {_config.Ladder} alpha_cutoff {_config.AlphaCutoff} gain {_config.Gain}");
 
         var valve = _config.GameDir.Length > 0 ? Combine(_config.GameDir, "valve") : root;
         if (_config.GameDir.Length == 0 || !Directory.Exists(valve))

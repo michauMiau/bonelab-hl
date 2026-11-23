@@ -298,10 +298,19 @@ public static class MapBuilder
             var path = System.IO.Path.Combine(DumpDir, "page_" + index + ".png");
             System.IO.File.WriteAllBytes(path, png);
             UnityEngine.Object.Destroy(tex);
+            int bx0 = 99999, by0 = 99999, bx1 = -1, by1 = -1;
+            for (var y = 0; y < page.Size; y += 2)
+                for (var x = 0; x < page.Size; x += 2)
+                    if (page.Pixels[(y * page.Size + x) * 4 + 3] != 0)
+                    {
+                        if (x < bx0) bx0 = x; if (x > bx1) bx1 = x;
+                        if (y < by0) by0 = y; if (y > by1) by1 = y;
+                    }
+            BakedAtlas.Log?.Invoke($"atlas dump wrote " + path + $" opaque bbox ({bx0},{by0})-({bx1},{by1})");
         }
         catch (System.Exception e)
         {
-            UnityEngine.Debug.LogError("HL1MapLoader: atlas dump failed: " + e);
+            BakedAtlas.Log?.Invoke("atlas dump FAILED: " + e);
         }
     }
 
