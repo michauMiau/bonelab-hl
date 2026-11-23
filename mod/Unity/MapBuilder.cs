@@ -31,7 +31,7 @@ public static class MapBuilder
             var tex = CreateTexture(page);
             foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
                 mat.SetTexture(prop, tex);
-            mat.SetFloat("_Cull", 2f);
+            mat.SetFloat("_Cull", 0f);
             mat.SetFloat("_ZWrite", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
             mat.SetFloat("_Cutoff", AlphaCutoff);
@@ -363,8 +363,8 @@ public static class MapBuilder
                 sLo = Math.Min(sLo, m.S[i]); sHi = Math.Max(sHi, m.S[i]);
                 tLo = Math.Min(tLo, m.T[i]); tHi = Math.Max(tHi, m.T[i]);
             }
-            var wrapS = true;
-            var wrapT = true;
+            var wrapS = (sHi - sLo) > m.TexWidth;
+            var wrapT = (tHi - tLo) > m.TexHeight;
             var baseIndex = verts.Count;
             var normal = ToUnityDir(m.PlaneNormal);
             var flip = FlipWinding ^ NeedsFlip(m);
@@ -377,10 +377,8 @@ public static class MapBuilder
             {
                 verts.Add(ToUnityPoint(m.Positions[i]));
                 var flipU = FlipU ^ FaceMirrors(m);
-                var s0 = (int)MathF.Floor(m.S[i]);
-                var t0 = (int)MathF.Floor(m.T[i]);
-                var su = wrapS ? Mod(s0 - r.TexX, m.TexWidth) : s0 - r.TexX;
-                var sv = wrapT ? Mod(t0 - r.TexY, m.TexHeight) : t0 - r.TexY;
+                var su = wrapS ? Mod(m.S[i] - r.TexX, m.TexWidth) : m.S[i] - r.TexX;
+                var sv = wrapT ? Mod(m.T[i] - r.TexY, m.TexHeight) : m.T[i] - r.TexY;
                 var u = flipU ? (r.X + r.Width - su) / page.Size : (r.X + su) / page.Size;
                 var v = FlipV ? (r.Y + r.Height - sv) / page.Size : (r.Y + sv) / page.Size;
                 uvs.Add(new UnityEngine.Vector2(u, v));

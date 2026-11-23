@@ -68,8 +68,8 @@ public static class BakedAtlasBuilder
             var y = (int)MathF.Floor(Min(mesh.T));
             var texW = textures[mesh.Texture].Width;
             var texH = textures[mesh.Texture].Height;
-            var w = Math.Min((int)MathF.Floor(Max(mesh.S)) - x + 1, texW);
-            var h = Math.Min((int)MathF.Floor(Max(mesh.T)) - y + 1, texH);
+            var w = Math.Min((int)MathF.Ceiling(Max(mesh.S)) - x, texW);
+            var h = Math.Min((int)MathF.Ceiling(Max(mesh.T)) - y, texH);
             if (w <= 0 || h <= 0)
                 continue;
             rects.Add((i, x, y, w, h));
