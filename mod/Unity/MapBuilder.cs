@@ -31,7 +31,7 @@ public static class MapBuilder
             var tex = CreateTexture(page);
             foreach (var prop in new[] { "_MainTex", "_BaseMap", "_Texture" })
                 mat.SetTexture(prop, tex);
-            mat.SetFloat("_Cull", 0f);
+            mat.SetFloat("_Cull", 2f);
             mat.SetFloat("_ZWrite", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
             mat.SetFloat("_Cutoff", AlphaCutoff);
@@ -39,19 +39,10 @@ public static class MapBuilder
             if (mat.HasProperty("_AlphaClip"))
                 mat.SetFloat("_AlphaClip", 1f);
             mat.EnableKeyword("_ALPHATEST_ON");
-            log?.Invoke($"material props: hasCutoff {mat.HasProperty("_Cutoff")} hasBaseMap {mat.HasProperty("_BaseMap")} hasMainTex {mat.HasProperty("_MainTex")} queue {mat.renderQueue}");
-            foreach (var sh in new[] { "Universal Render Pipeline/Unlit", "Sprites/Default", "Universal Render Pipeline/Lit (PBR Workflow)", "SLZ/Falloff", "Unlit/Texture" })
-            {
-                var found = Shader.Find(sh);
-                if (found is null) { log?.Invoke($"probe {sh}: NOT FOUND"); continue; }
-                var probe = new Material(found);
-                log?.Invoke($"probe {sh}: Cutoff {probe.HasProperty("_Cutoff")} AlphaClip {probe.HasProperty("_AlphaClip")} Surface {probe.HasProperty("_Surface")} BlendMode {probe.HasProperty("_BlendMode")} EmissionMap {probe.HasProperty("_EmissionMap")} BaseColor {probe.HasProperty("_BaseColor")} Alpha {probe.HasProperty("_Alpha")}");
-                UnityEngine.Object.Destroy(probe);
-            }
+            log?.Invoke($"material props: hasCutoff {mat.HasProperty("_Cutoff")} hasBaseMap {mat.HasProperty("_BaseMap")} hasMainTex {mat.HasProperty("_MainTex")} queue {mat.renderQueue} cull {mat.GetFloat("_Cull")}");
             log?.Invoke($"alpha test: shader {mat.shader.name} keyword {mat.IsKeywordEnabled("_ALPHATEST_ON")} cutoff {mat.GetFloat("_Cutoff")}");
             mr.sharedMaterial = mat;
             var col = go.AddComponent<MeshCollider>();
-            if (ApplySurfaces)
             if (ApplySurfaces && page.Rects.Count > 0)
                 Unity.SurfaceMapper.Apply(mf, meshes[page.Rects[0].MeshIndex].Texture, log);
             col.sharedMesh = ColliderMesh != null ? ColliderMesh : mesh;
