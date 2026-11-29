@@ -41,7 +41,7 @@ public sealed class BspFile
     public List<Model> Models = new();
     public Dictionary<string, Miptex> WadTextures = new(StringComparer.OrdinalIgnoreCase);
 
-    public Miptex Resolve(Miptex embedded)
+    public Miptex? Resolve(Miptex embedded)
     {
         if (embedded.Indices.Length > 0 && embedded.Width > 0 && embedded.Height > 0)
             return embedded;

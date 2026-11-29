@@ -18,6 +18,7 @@ public static class HlSpawner
     static bool _boundsLogged;
     static readonly List<HlNpc> _brains = new();
     static Vector3 _playerPos;
+    static bool _menuBuilt;
 
     /// <summary>Set by Entry: what happens when a monster lands a hit.</summary>
     public static Action<float, Vector3> OnPlayerHurt;
@@ -204,6 +205,8 @@ public static class HlSpawner
 
     public static void BuildMenu(Action<string> log)
     {
+        if (_menuBuilt)
+            return;
         try
         {
             var root = BoneLib.BoneMenu.Page.Root;
@@ -218,6 +221,7 @@ public static class HlSpawner
             }
             page.CreateFunction("Clear NPCs", new Color(0.9f, 0.3f, 0.2f), () => Unload());
             root.Add(root.CreatePageLink(page));
+            _menuBuilt = true;
             log($"BoneMenu: {models.Length} HL models listed");
         }
         catch (Exception e)

@@ -93,7 +93,6 @@ public sealed class HlMonsterBrain
     public Vector3 ScriptOrigin;
     public bool InScript;
     int ScriptPhase;
-    bool ScriptRestored;
     HlState ScriptPrevState;
 
     public HlMonsterBrain(HlNpc npc, HlMonsterKind kind)
@@ -332,7 +331,6 @@ public sealed class HlMonsterBrain
         ScriptOrigin = origin;
         InScript = true;
         ScriptPhase = 0;
-        ScriptRestored = false;
         ScriptPrevState = State;
         Path = null;
         log?.Invoke($"{Npc.Classname}[{Npc.TargetName}] scripted: walk to {origin}, entry '{ScriptEntry}', idle '{ScriptIdle}'");
