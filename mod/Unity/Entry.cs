@@ -559,6 +559,9 @@ public class Entry : MelonMod
         var hl = HlSpawner.Root;
         if (hl != null && (t == hl || t.IsChildOf(hl)))
             return true;
+        var npcRoot = HlNpcSpawner.Root;
+        if (npcRoot != null && (t == npcRoot || t.IsChildOf(npcRoot)))
+            return true;
         var rig = Player.RigManager;
         if (rig != null && (t == rig.transform || t.IsChildOf(rig.transform)))
             return true;

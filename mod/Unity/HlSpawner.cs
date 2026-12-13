@@ -194,7 +194,27 @@ public static class HlSpawner
     }
 
     public static void Unload()
-           => _live.Clear();
+    {
+        foreach (var avatar in _live)
+        {
+            if (avatar?.Root != null)
+                UnityEngine.Object.Destroy(avatar.Root);
+        }
+        foreach (var npc in _brains)
+        {
+            if (npc?.Root != null)
+                UnityEngine.Object.Destroy(npc.Root);
+        }
+        _live.Clear();
+        _brains.Clear();
+        _pending = null;
+        _boundsLogged = false;
+        if (_parent != null)
+        {
+            UnityEngine.Object.Destroy(_parent.gameObject);
+            _parent = null;
+        }
+    }
 
     static string TextureCompanion(string path)
     {

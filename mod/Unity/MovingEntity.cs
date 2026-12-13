@@ -44,7 +44,12 @@ public static class MovingEntityBuilder
         BspFile bsp, List<FaceMesh> meshes, HashSet<int> moving, Transform parent, System.Action<string> log)
     {
         var built = new Dictionary<string, List<MovingEntity>>();
-        var shader = Shader.Find("Unlit/Texture");
+        var shader = MapBuilder.FindShader();
+        if (shader == null)
+        {
+            log("moving entities: no shader found");
+            return built;
+        }
         foreach (var e in bsp.Entities)
         {
             var cn = e.Keys.TryGetValue("classname", out var c) ? c : "";
@@ -129,7 +134,10 @@ public static class MovingEntityBuilder
         };
         var pixels = new Color32[page.Size * page.Size];
         for (var i = 0; i < pixels.Length; i++)
-            pixels[i] = new Color32(page.Pixels[i * 3], page.Pixels[i * 3 + 1], page.Pixels[i * 3 + 2], byte.MaxValue);
+        {
+            var o = i * 4;
+            pixels[i] = new Color32(page.Pixels[o], page.Pixels[o + 1], page.Pixels[o + 2], page.Pixels[o + 3]);
+        }
         tex.SetPixels32(pixels);
         tex.Apply(false, false);
         return tex;

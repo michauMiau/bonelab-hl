@@ -49,12 +49,15 @@ public static class HlNpcSpawner
         return null;
     }
 
+    public static Transform Root => _parent;
+
     public static void Init(string modelDir, Shader shader, Action<string> log)
     {
         _dir = modelDir;
         _shader = shader;
         _log = log;
-        _parent = new GameObject("HL1NPCs").transform;
+        if (_parent == null)
+            _parent = new GameObject("HL1NPCs").transform;
         log($"HL NPC spawner ready, models in {modelDir}");
     }
 
