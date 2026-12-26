@@ -1,5 +1,12 @@
 # hl1mod
 
+> **Status: works, but not correctly, and unfinished.** Maps load and build
+> geometry in BONELAB, but texture/UV handling still has visible problems
+> (stretched/smeared textures, black sky in some cases). No engine or
+> physics port — this is geometry + baked lightmaps only. A Black Mesa VR
+> port exists and is closer to the goal; this repo is the unfinished attempt
+> at the same idea with more detail.
+
 Loads GoldSrc BSP v30 maps into BONELAB at runtime, from the map's own geometry,
 textures and baked lightmaps.
 
