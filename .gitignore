@@ -57,7 +57,6 @@ TestResult.xml
 nunit-*.xml
 
 # HL1 project specifics
- HEAD
 data/
 __pycache__/
 *.pyc
